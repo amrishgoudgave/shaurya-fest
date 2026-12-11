@@ -1041,6 +1041,7 @@
     let pendingConfirmAction = null;
     let syncTimer = null;
     let isSyncing = false;
+    let isSettingsDirty = false;
 
     function getActiveScriptUrl() {
       const hardcoded = String(APPS_SCRIPT_URL || '').trim();
@@ -1190,8 +1191,11 @@
         }
 
         saveLocalCache();
-        applySettingsToUI();
-        renderPublicEvents();
+        applySettingsToUI(false);
+        const activeInEvents = document.getElementById('eventsList')?.contains(document.activeElement);
+        if (!silent || !activeInEvents) {
+          renderPublicEvents();
+        }
         if (isPaymentStepOpen && selectedEventIds.size > 0) {
           openPaymentSection(false);
         }
@@ -1441,14 +1445,20 @@
       }, 15000);
     }
 
-    function applySettingsToUI() {
+    function applySettingsToUI(forceInputs = false) {
       document.getElementById('headerCollegeName').textContent = settings.collegeName || 'College Sports & Cultural Fest';
-      document.getElementById('cfgCollegeName').value = settings.collegeName || '';
-      document.getElementById('cfgUpiId').value = settings.upiId || '';
-      document.getElementById('cfgPayeeName').value = settings.payeeName || 'SHAURYA';
-      document.getElementById('cfgWhatsappLink').value = settings.whatsappLink || '';
-      document.getElementById('cfgAdminPin').value = settings.adminPin || '1234';
-      document.getElementById('cfgSheetsUrl').value = getActiveScriptUrl();
+
+      const settingsPanel = document.getElementById('adminTab-settings');
+      const isEditingSettings = settingsPanel && settingsPanel.contains(document.activeElement);
+
+      if (forceInputs || (!isSettingsDirty && !isEditingSettings)) {
+        document.getElementById('cfgCollegeName').value = settings.collegeName || '';
+        document.getElementById('cfgUpiId').value = settings.upiId || '';
+        document.getElementById('cfgPayeeName').value = settings.payeeName || 'SHAURYA';
+        document.getElementById('cfgWhatsappLink').value = settings.whatsappLink || '';
+        document.getElementById('cfgAdminPin').value = settings.adminPin || '1234';
+        document.getElementById('cfgSheetsUrl').value = getActiveScriptUrl();
+      }
 
       const isDefaultPin = String(settings.adminPin || '1234').trim() === '1234';
       document.getElementById('defaultPinWarningBanner').classList.toggle('hidden', !isDefaultPin);
@@ -2211,6 +2221,8 @@
       document.getElementById('stickyBottomBar').classList.add('hidden');
       document.getElementById('adminView').classList.remove('hidden');
 
+      isSettingsDirty = false;
+      applySettingsToUI(true);
       apiGetAll(true);
       updateAdminStats();
       renderAdminRegistrations();
@@ -2746,8 +2758,9 @@
       };
 
       settings = newSettings;
+      isSettingsDirty = false;
       saveLocalCache();
-      applySettingsToUI();
+      applySettingsToUI(true);
 
       try {
         await apiPostAction('saveSettings', { settings: newSettings });
@@ -2914,6 +2927,10 @@
     document.getElementById('saveEventBtn').addEventListener('click', handleSaveEvent);
     document.getElementById('cancelEditEventBtn').addEventListener('click', resetEventForm);
 
+    ['cfgCollegeName', 'cfgUpiId', 'cfgPayeeName', 'cfgWhatsappLink', 'cfgAdminPin', 'cfgSheetsUrl'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => { isSettingsDirty = true; });
+    });
     document.getElementById('saveSettingsBtn').addEventListener('click', handleSaveSettings);
     document.getElementById('generatePosterQrBtn').addEventListener('click', generatePosterQr);
     document.getElementById('downloadPosterQrBtn').addEventListener('click', downloadPosterQrPng);
