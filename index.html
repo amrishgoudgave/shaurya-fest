@@ -1,0 +1,2933 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHAURYA — College Fest Registration &amp; Admin Portal</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Teko (Athletic Display) & Inter (Clean Modern UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- QRCode.js CDN for live scannable UPI & Poster QR codes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            charcoal: {
+              950: '#090c17',
+              900: '#0f1322',
+              800: '#181e36',
+              700: '#232b4a',
+            },
+            saffron: {
+              500: '#ff5722',
+              600: '#e64a19',
+            },
+            gold: {
+              400: '#ffc107',
+              500: '#ffb300',
+            }
+          },
+          fontFamily: {
+            display: ['Teko', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0f1322;
+      color: #F8F9FA;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        radial-gradient(circle at 12% 6%, rgba(255, 87, 34, 0.15) 0%, transparent 40%),
+        radial-gradient(circle at 88% 16%, rgba(255, 179, 0, 0.11) 0%, transparent 40%);
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1322;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232b4a;
+      border-radius: 9999px;
+    }
+
+    .qr-box img,
+    .qr-box canvas {
+      margin: 0 auto;
+      display: block;
+      border-radius: 0.5rem;
+    }
+
+    .ticket-divider {
+      background-image: linear-gradient(to right, #232b4a 50%, transparent 50%);
+      background-position: bottom;
+      background-size: 14px 2px;
+      background-repeat: repeat-x;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-saffron-500 selection:text-white pb-24">
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION CONTAINER (No browser alert/confirm)
+       ===================================================================== -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] w-[92%] max-w-md flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       CUSTOM CONFIRMATION MODAL (Replaces window.confirm)
+       ===================================================================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-charcoal-800 border border-white/15 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <div>
+        <h3 id="confirmModalTitle" class="text-base font-bold text-white">Confirm Action</h3>
+        <p id="confirmModalMessage" class="text-xs text-slate-300 mt-1">Are you sure you want to proceed?</p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-700 text-slate-300 text-xs font-bold transition">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white text-xs font-bold transition">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SCREENSHOT PREVIEW MODAL (Admin Inspection)
+       ===================================================================== -->
+  <div id="screenshotModal" class="hidden fixed inset-0 z-[65] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-charcoal-800 border border-white/15 rounded-2xl w-full max-w-md p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-gold-400">Payment Screenshot Proof</h3>
+        <button id="closeScreenshotModalBtn" type="button" class="p-1.5 rounded-lg bg-charcoal-900 text-slate-300 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="rounded-xl bg-charcoal-950 p-2 flex items-center justify-center max-h-[70vh] overflow-auto">
+        <img id="screenshotModalImg" src="" alt="Payment Screenshot" class="max-w-full h-auto rounded-lg" />
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       COMPACT HEADER — SHAURYA BRANDING + ADMIN BUTTON
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-charcoal-900/95 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-saffron-500 to-gold-500 flex items-center justify-center shadow-lg shadow-saffron-500/25 shrink-0">
+          <svg class="w-5 h-5 text-charcoal-950" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13.5 2L3 14h7.5l-1.5 8L21 10h-7.5L13.5 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl leading-none tracking-wider text-white uppercase">
+              SHAURYA
+            </h1>
+            <span id="cloudSyncBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Live
+            </span>
+          </div>
+          <p id="headerCollegeName" class="text-[11px] text-slate-300 font-medium tracking-wide truncate">
+            College Sports &amp; Cultural Fest
+          </p>
+        </div>
+      </div>
+
+      <!-- Admin Portal Button -->
+      <button
+        id="openAdminBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-charcoal-800 hover:bg-charcoal-700 border border-white/10 text-slate-200 hover:text-gold-400 transition flex items-center gap-1.5 shrink-0"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        <span class="text-xs font-bold">Admin</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       1. PUBLIC VIEW (TABS: NEW REGISTRATION & FIND MY PASS)
+       ===================================================================== -->
+  <main id="publicPortalView" class="max-w-2xl mx-auto px-4 pt-3.5 space-y-4">
+
+    <!-- User Navigation Tabs -->
+    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-charcoal-800 border border-white/10 shadow-lg">
+      <button
+        id="tabNewRegBtn"
+        type="button"
+        class="py-2 px-3 rounded-xl bg-gradient-to-r from-saffron-500 to-saffron-600 text-white font-bold text-xs sm:text-sm transition shadow-md"
+      >
+        New Registration
+      </button>
+      <button
+        id="tabFindPassBtn"
+        type="button"
+        class="py-2 px-3 rounded-xl text-slate-300 hover:text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+      >
+        <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+        </svg>
+        Find My Pass
+      </button>
+    </div>
+
+    <!-- ===================================================================
+         TAB A: NEW REGISTRATION FLOW (EVENTS FIRST ABOVE THE FOLD)
+         =================================================================== -->
+    <div id="registrationView" class="space-y-4">
+
+      <!-- STEP 1: CHOOSE YOUR EVENTS / GAMES (IMMEDIATELY VISIBLE ON LOAD) -->
+      <section class="rounded-2xl bg-charcoal-800 border border-white/10 p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-saffron-500 text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
+            <div>
+              <h2 class="text-base font-bold text-white leading-tight">Choose Your Events / Games</h2>
+              <p class="text-[11px] text-slate-400">Tap to select Solo or Team events</p>
+            </div>
+          </div>
+          <span id="selectedCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-gold-500/15 text-gold-400 border border-gold-500/30 shrink-0">
+            0 Selected
+          </span>
+        </div>
+
+        <div id="eventsLoading" class="py-6 text-center text-xs text-slate-400">
+          Loading live Shaurya games...
+        </div>
+
+        <div id="eventsList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- STEP 2: PARTICIPANT DETAILS & 4-DIGIT SECRET PASS PIN -->
+      <section class="rounded-2xl bg-charcoal-800 border border-white/10 p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4">
+          <span class="w-7 h-7 rounded-lg bg-saffron-500 text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
+          <div>
+            <h2 class="text-base font-bold text-white leading-tight">Participant Details &amp; 4-Digit Secret Pass PIN</h2>
+            <p class="text-[11px] text-slate-400">You are automatically registered as Team Captain for team games.</p>
+          </div>
+        </div>
+
+        <div class="space-y-3.5">
+          <div>
+            <label for="fullName" class="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
+            <input
+              id="fullName"
+              type="text"
+              placeholder="e.g., Aarav Sharma"
+              autocomplete="name"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 focus:border-saffron-500 focus:ring-2 focus:ring-saffron-500/30 outline-none text-sm text-white placeholder-slate-500 transition"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="whatsappNumber" class="block text-xs font-semibold text-slate-300 mb-1">WhatsApp Number (10 digits) *</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-semibold">+91</span>
+                <input
+                  id="whatsappNumber"
+                  type="tel"
+                  inputmode="numeric"
+                  maxlength="10"
+                  placeholder="9876543210"
+                  class="w-full pl-12 pr-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 focus:border-saffron-500 focus:ring-2 focus:ring-saffron-500/30 outline-none text-sm text-white placeholder-slate-500 transition"
+                />
+              </div>
+              <p id="phoneError" class="hidden text-xs text-red-400 mt-1">Please enter a valid 10-digit WhatsApp number.</p>
+            </div>
+
+            <div>
+              <label for="deptYear" class="block text-xs font-semibold text-slate-300 mb-1">College / Dept &amp; Year *</label>
+              <input
+                id="deptYear"
+                type="text"
+                placeholder="e.g., Computer Engg - 2nd Year"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 focus:border-saffron-500 focus:ring-2 focus:ring-saffron-500/30 outline-none text-sm text-white placeholder-slate-500 transition"
+              />
+            </div>
+          </div>
+
+          <!-- 4-Digit Secret Pass PIN -->
+          <div class="rounded-xl bg-charcoal-900/95 border border-gold-500/30 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="secretPassPin" class="text-xs font-bold text-gold-400 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                Create 4-Digit Secret Pass PIN *
+              </label>
+              <button
+                id="toggleRegPinBtn"
+                type="button"
+                class="text-[11px] font-bold text-slate-300 hover:text-gold-400 px-2.5 py-0.5 rounded bg-charcoal-800 border border-white/10"
+              >
+                Show
+              </button>
+            </div>
+            <input
+              id="secretPassPin"
+              type="password"
+              inputmode="numeric"
+              maxlength="4"
+              placeholder="••••"
+              class="w-full px-4 py-2.5 rounded-xl bg-charcoal-950 border border-white/15 focus:border-gold-400 focus:ring-2 focus:ring-gold-500/30 outline-none text-lg font-mono tracking-[0.5em] text-center text-white placeholder-slate-600 transition"
+            />
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              Remember this 4-digit PIN — you will need it with your WhatsApp number to unlock your pass tomorrow.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: INSTANT UPI QR & PAYMENT VERIFICATION (PERSISTED IN SESSIONSTORAGE) -->
+      <section id="paymentSection" class="hidden rounded-2xl bg-charcoal-800 border-2 border-gold-500/40 p-4 sm:p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-gold-500 text-charcoal-950 font-extrabold text-sm flex items-center justify-center shrink-0">3</span>
+            <div>
+              <h2 class="text-base font-bold text-white leading-tight">Scan &amp; Pay Exact Entry Fee</h2>
+              <p class="text-[11px] text-slate-300">Auto-saved — safe to switch to GPay / PhonePe / Paytm</p>
+            </div>
+          </div>
+          <button
+            id="editSelectionBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-lg bg-charcoal-900 hover:bg-charcoal-700 border border-white/10 text-[11px] font-bold text-slate-300"
+          >
+            Edit Form
+          </button>
+        </div>
+
+        <!-- Fee Breakdown -->
+        <div class="rounded-xl bg-charcoal-900/90 border border-white/10 p-3.5 space-y-2">
+          <div id="paymentBreakdown" class="space-y-1.5 text-sm"></div>
+          <div class="border-t border-white/10 pt-2 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Exact Total Payable</span>
+            <span id="paymentTotalDisplay" class="font-display text-3xl text-gold-400 leading-none">₹0</span>
+          </div>
+        </div>
+
+        <!-- Direct UPI Deep-Link Button -->
+        <a
+          id="upiDeepLinkBtn"
+          href="#"
+          class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-saffron-500 to-gold-500 hover:brightness-110 text-charcoal-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-saffron-500/25 transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+          Pay Directly in UPI App
+        </a>
+
+        <!-- Live Generated UPI QR Code -->
+        <div class="rounded-2xl bg-white p-4 text-center text-charcoal-950 shadow-inner">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Or Scan with Any UPI App</p>
+          <div id="upiQrContainer" class="qr-box flex justify-center items-center min-h-[190px]"></div>
+          <div class="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-center gap-2">
+            <span id="upiIdDisplay" class="text-xs font-mono font-bold text-charcoal-800 select-all">shaurya.event@upi</span>
+            <button
+              id="copyUpiBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-charcoal-900 text-white text-[11px] font-semibold hover:bg-charcoal-800 transition"
+            >
+              Copy UPI ID
+            </button>
+          </div>
+        </div>
+
+        <!-- Fast Post-Payment Verification: 1-Tap Paste UTR OR Upload Screenshot -->
+        <div class="rounded-2xl bg-charcoal-900 border border-gold-500/30 p-4 space-y-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-gold-400">Confirm Payment (UTR or Screenshot)</p>
+
+          <!-- Option A: 12-Digit UTR with 1-Tap Paste -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="utrInput" class="text-xs font-semibold text-slate-200">
+                12-Digit UTR / UPI Ref ID
+              </label>
+              <button
+                id="pasteUtrBtn"
+                type="button"
+                class="px-3 py-1 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-500/40 text-gold-400 text-xs font-bold flex items-center gap-1 transition"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                Paste UTR
+              </button>
+            </div>
+            <input
+              id="utrInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="12"
+              placeholder="e.g., 432198765432"
+              class="w-full px-4 py-3 rounded-xl bg-charcoal-950 border border-white/15 focus:border-gold-400 focus:ring-2 focus:ring-gold-500/30 outline-none text-base font-mono tracking-widest text-white placeholder-slate-500 transition"
+            />
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="h-px bg-white/10 flex-1"></div>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">AND / OR</span>
+            <div class="h-px bg-white/10 flex-1"></div>
+          </div>
+
+          <!-- Option B: Upload Payment Screenshot -->
+          <div class="space-y-2">
+            <label for="screenshotInput" class="block text-xs font-semibold text-slate-200">
+              Upload Payment Screenshot (Optional if 12-digit UTR entered)
+            </label>
+            <label
+              for="screenshotInput"
+              class="w-full py-3 px-4 rounded-xl bg-charcoal-950 hover:bg-charcoal-800 border border-dashed border-white/25 hover:border-gold-400 text-xs font-semibold text-slate-300 flex items-center justify-center gap-2 cursor-pointer transition"
+            >
+              <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span id="screenshotFileLabel">Tap to Choose Payment Screenshot</span>
+            </label>
+            <input id="screenshotInput" type="file" accept="image/*" class="hidden" />
+
+            <!-- Compressed Screenshot Preview -->
+            <div id="screenshotPreviewBox" class="hidden rounded-xl bg-charcoal-950 border border-emerald-500/30 p-2.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img id="screenshotPreviewImg" src="" alt="Screenshot preview" class="w-12 h-12 rounded-lg object-cover border border-white/10 shrink-0" />
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-emerald-400">Screenshot Attached ✓</p>
+                  <p class="text-[11px] text-slate-400 truncate">Ready for organizer verification</p>
+                </div>
+              </div>
+              <button
+                id="removeScreenshotBtn"
+                type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs font-bold shrink-0"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="confirmPaymentBtn"
+            type="button"
+            class="w-full py-3.5 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-charcoal-950 font-extrabold text-sm uppercase tracking-wide shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+          >
+            <span id="confirmBtnLabel">Submit Registration &amp; Get Entry Pass</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================
+         TAB B: FIND MY PASS (WHATSAPP NUMBER + 4-DIGIT SECRET PIN)
+         =================================================================== -->
+    <section id="findPassView" class="hidden rounded-2xl bg-charcoal-800 border border-white/10 p-5 shadow-xl space-y-5">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-500/30 text-gold-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white">Retrieve Your SHAURYA Entry Pass</h3>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Enter your registered WhatsApp number and the 4-digit secret Pass PIN you created during registration.
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="lookupPhoneInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Registered WhatsApp Number *</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-semibold">+91</span>
+            <input
+              id="lookupPhoneInput"
+              type="tel"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="9876543210"
+              class="w-full pl-12 pr-4 py-3 rounded-xl bg-charcoal-900 border border-white/10 focus:border-gold-400 outline-none text-sm text-white placeholder-slate-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="lookupPinInput" class="text-xs font-semibold text-slate-300">4-Digit Secret Pass PIN *</label>
+            <button
+              id="toggleLookupPinBtn"
+              type="button"
+              class="text-[11px] font-bold text-slate-300 hover:text-gold-400 px-2 py-0.5 rounded bg-charcoal-900 border border-white/10"
+            >
+              Show
+            </button>
+          </div>
+          <input
+            id="lookupPinInput"
+            type="password"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="••••"
+            class="w-full px-4 py-3 rounded-xl bg-charcoal-900 border border-white/10 focus:border-gold-400 outline-none text-lg font-mono tracking-[0.5em] text-center text-white placeholder-slate-600"
+          />
+        </div>
+
+        <p id="lookupErrorMsg" class="hidden rounded-xl bg-red-500/15 border border-red-500/30 px-3.5 py-2.5 text-xs font-semibold text-red-300">
+          Invalid WhatsApp number or 4-digit PIN
+        </p>
+
+        <button
+          id="retrievePassBtn"
+          type="button"
+          class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-saffron-500 to-gold-500 hover:brightness-110 text-charcoal-950 font-extrabold text-sm shadow-lg shadow-saffron-500/20 transition flex items-center justify-center gap-2"
+        >
+          <span>Unlock &amp; View My Pass</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="multiplePassesBox" class="hidden pt-3 border-t border-white/10 space-y-2.5">
+        <p class="text-xs font-bold text-gold-400">Multiple Passes Found — Select one:</p>
+        <div id="multiplePassesList" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       STICKY BOTTOM BAR (Live Total + Proceed to Pay)
+       ===================================================================== -->
+  <div id="stickyBottomBar" class="fixed bottom-0 inset-x-0 z-30 bg-charcoal-950/95 backdrop-blur-md border-t border-white/10 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-4">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Payable</p>
+        <p id="stickyTotalAmount" class="font-display text-3xl text-gold-400 leading-none">₹0</p>
+      </div>
+      <button
+        id="proceedToPayBtn"
+        type="button"
+        disabled
+        class="px-6 py-3 rounded-xl bg-gradient-to-r from-saffron-500 to-saffron-600 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-saffron-500/30 transition flex items-center gap-2"
+      >
+        <span>Proceed to Pay</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       INSTANT ENTRY PASS VIEW (LOCKED AGAINST BACK NAVIGATION)
+       ===================================================================== -->
+  <section id="confirmationView" class="hidden max-w-xl mx-auto px-4 pt-6 pb-12">
+    <div class="rounded-3xl bg-charcoal-800 border-2 border-gold-500/60 overflow-hidden shadow-2xl shadow-gold-500/10">
+      <div class="bg-gradient-to-r from-saffron-500 to-gold-500 px-6 py-5 text-charcoal-950 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-widest opacity-80">Official Entry Pass</p>
+          <h2 class="font-display text-4xl leading-none uppercase tracking-wider mt-0.5">SHAURYA</h2>
+        </div>
+        <div class="text-right">
+          <p class="text-[10px] font-bold uppercase tracking-wider opacity-80">Pass ID</p>
+          <p id="passRegId" class="font-mono font-extrabold text-lg bg-charcoal-950 text-gold-400 px-3 py-1 rounded-lg mt-0.5">SHR-0000</p>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <!-- Payment & Gate Check-In Status Badges -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div id="passPaymentBadgeBox" class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3">
+            <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Payment Status</p>
+            <p id="passPaymentBadgeText" class="text-xs font-extrabold text-amber-400 mt-0.5">PENDING VERIFICATION</p>
+          </div>
+          <div id="passGateBadgeBox" class="rounded-xl bg-sky-500/10 border border-sky-500/30 p-3">
+            <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Gate Entry Status</p>
+            <p id="passGateBadgeText" class="text-xs font-extrabold text-sky-300 mt-0.5">READY FOR ENTRY</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div class="bg-charcoal-900 rounded-xl p-3 border border-white/5">
+            <p class="text-[11px] text-slate-400 uppercase font-semibold">Participant</p>
+            <p id="passName" class="font-bold text-white mt-0.5 truncate">-</p>
+          </div>
+          <div class="bg-charcoal-900 rounded-xl p-3 border border-white/5">
+            <p class="text-[11px] text-slate-400 uppercase font-semibold">WhatsApp</p>
+            <p id="passPhone" class="font-bold text-white mt-0.5">-</p>
+          </div>
+          <div class="bg-charcoal-900 rounded-xl p-3 border border-white/5 col-span-2">
+            <p class="text-[11px] text-slate-400 uppercase font-semibold">College / Dept &amp; Year</p>
+            <p id="passDept" class="font-bold text-white mt-0.5">-</p>
+          </div>
+        </div>
+
+        <div class="ticket-divider h-1 w-full"></div>
+
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-gold-400 mb-2">Registered Events &amp; Squad</p>
+          <div id="passEventsList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="rounded-xl bg-charcoal-900 border border-white/10 p-4 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] text-slate-400 uppercase font-semibold">UTR / Proof</p>
+            <p id="passUtr" class="font-mono font-bold text-sm text-white mt-0.5">-</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] text-slate-400 uppercase font-semibold">Total Paid</p>
+            <p id="passTotal" class="font-display text-3xl text-emerald-400 leading-none">₹0</p>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <!-- 1-Tap Offline PNG Download -->
+          <button
+            id="downloadPassPngBtn"
+            type="button"
+            class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-gold-500 to-saffron-500 hover:brightness-110 text-charcoal-950 font-extrabold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-gold-500/20"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Pass PNG
+          </button>
+
+          <a
+            id="passWhatsappBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-charcoal-950 font-extrabold text-sm flex items-center justify-center gap-2 transition"
+          >
+            Join Shaurya WhatsApp Group
+          </a>
+
+          <button
+            id="newRegistrationBtn"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl bg-charcoal-900 hover:bg-charcoal-700 border border-white/10 text-slate-200 font-bold text-sm transition"
+          >
+            + Register Another Entry
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hidden Offscreen Canvas for High-Resolution Entry Pass PNG -->
+  <canvas id="passRenderCanvas" class="hidden"></canvas>
+
+  <!-- =====================================================================
+       ADMIN PIN LOCK MODAL
+       ===================================================================== -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-charcoal-800 border border-white/15 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-2xl uppercase tracking-wider text-gold-400 leading-none">Admin Access</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Enter Admin PIN to open the dashboard.</p>
+        </div>
+        <button id="closePinModalBtn" type="button" class="p-2 rounded-lg bg-charcoal-900 hover:bg-charcoal-700 text-slate-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div>
+        <input
+          id="adminPinInput"
+          type="password"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="Enter PIN"
+          class="w-full px-4 py-3 rounded-xl bg-charcoal-900 border border-white/15 focus:border-saffron-500 outline-none text-center text-lg font-mono tracking-[0.4em] text-white"
+        />
+        <p class="text-[11px] text-slate-400 text-center mt-2">
+          Default setup PIN: <span class="font-mono text-gold-400 font-bold">1234</span> (changeable in Settings)
+        </p>
+      </div>
+
+      <button
+        id="unlockAdminBtn"
+        type="button"
+        class="w-full py-3 rounded-xl bg-gradient-to-r from-saffron-500 to-gold-500 text-charcoal-950 font-extrabold text-sm transition hover:brightness-110"
+      >
+        Unlock Admin Portal
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       ADMIN PORTAL VIEW (PIN-PROTECTED)
+       ===================================================================== -->
+  <section id="adminView" class="hidden max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-5">
+
+    <!-- Security Warning Banner if Default Admin PIN (1234) is Still Active -->
+    <div id="defaultPinWarningBanner" class="hidden rounded-2xl bg-red-500/15 border border-red-500/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs sm:text-sm font-extrabold text-red-300">Security Warning: Default Admin PIN (1234) is Active</p>
+          <p class="text-[11px] text-slate-300 mt-0.5">Anyone who guesses 1234 can access registrations. Change to a strong 4–6 digit PIN in Settings before going live.</p>
+        </div>
+      </div>
+      <button
+        id="jumpToPinSettingsBtn"
+        type="button"
+        class="px-3.5 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white text-xs font-extrabold shrink-0 transition"
+      >
+        Change PIN Now →
+      </button>
+    </div>
+
+    <!-- Admin Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-display text-3xl uppercase tracking-wider text-gold-400 leading-none">SHAURYA Admin Portal</h2>
+        <p class="text-xs text-slate-400">Real-time cloud synced registrations, games, and fest settings.</p>
+      </div>
+      <button
+        id="exitAdminBtn"
+        type="button"
+        class="px-4 py-2.5 rounded-xl bg-charcoal-800 hover:bg-charcoal-700 border border-white/10 text-xs font-bold text-white flex items-center gap-2 transition"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Exit Admin
+      </button>
+    </div>
+
+    <!-- Live Stats Bar -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div class="rounded-2xl bg-charcoal-800 border border-white/10 p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Entries</p>
+        <p id="statTotalRegs" class="font-display text-4xl text-white leading-none mt-1">0</p>
+      </div>
+      <div class="rounded-2xl bg-charcoal-800 border border-white/10 p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Expected Revenue</p>
+        <p id="statTotalRevenue" class="font-display text-4xl text-gold-400 leading-none mt-1">₹0</p>
+      </div>
+      <div class="rounded-2xl bg-charcoal-800 border border-emerald-500/20 p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Verified</p>
+        <p id="statVerified" class="font-display text-4xl text-emerald-400 leading-none mt-1">0</p>
+      </div>
+      <div class="rounded-2xl bg-charcoal-800 border border-amber-500/20 p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Pending</p>
+        <p id="statPending" class="font-display text-4xl text-amber-400 leading-none mt-1">0</p>
+      </div>
+      <div class="rounded-2xl bg-charcoal-800 border border-sky-500/20 p-4 col-span-2 sm:col-span-1">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Gate Checked-In</p>
+        <p id="statCheckedIn" class="font-display text-4xl text-sky-400 leading-none mt-1">0</p>
+      </div>
+    </div>
+
+    <!-- Admin Tabs Navigation -->
+    <div class="flex overflow-x-auto gap-2 border-b border-white/10 pb-2">
+      <button data-admin-tab="registrations" class="admin-tab px-4 py-2.5 rounded-xl text-xs font-bold bg-saffron-500 text-white whitespace-nowrap transition">
+        Registrations &amp; Gate Check-In
+      </button>
+      <button data-admin-tab="events" class="admin-tab px-4 py-2.5 rounded-xl text-xs font-bold bg-charcoal-800 text-slate-300 hover:text-white whitespace-nowrap transition">
+        Manage Games / Events
+      </button>
+      <button data-admin-tab="settings" class="admin-tab px-4 py-2.5 rounded-xl text-xs font-bold bg-charcoal-800 text-slate-300 hover:text-white whitespace-nowrap transition">
+        Settings &amp; Poster QR
+      </button>
+    </div>
+
+    <!-- ===================================================================
+         ADMIN TAB 1: REGISTRATIONS & GATE CHECK-IN
+         =================================================================== -->
+    <div id="adminTab-registrations" class="admin-tab-panel space-y-4">
+      <!-- Filters & Export -->
+      <div class="rounded-2xl bg-charcoal-800 border border-white/10 p-4 flex flex-col md:flex-row gap-3">
+        <input
+          id="adminSearchInput"
+          type="text"
+          placeholder="Search name, phone, Pass ID, UTR..."
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500"
+        />
+        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+          <select id="adminEventFilter" class="flex-1 sm:w-44 px-3 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500">
+            <option value="ALL">All Events</option>
+          </select>
+          <select id="adminStatusFilter" class="flex-1 sm:w-40 px-3 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500">
+            <option value="ALL">All Statuses</option>
+            <option value="Pending">Pending Payment</option>
+            <option value="Verified">Verified Payment</option>
+            <option value="Rejected">Rejected</option>
+            <option value="CheckedIn">Gate Checked-In</option>
+          </select>
+          <button
+            id="exportCsvBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-charcoal-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Registrations List -->
+      <div id="adminRegistrationsList" class="space-y-3"></div>
+    </div>
+
+    <!-- ===================================================================
+         ADMIN TAB 2: MANAGE GAMES / EVENTS
+         =================================================================== -->
+    <div id="adminTab-events" class="admin-tab-panel hidden space-y-5">
+      <div class="rounded-2xl bg-charcoal-800 border border-white/10 p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="eventFormHeading" class="text-sm font-bold uppercase tracking-wider text-gold-400">Add New Game / Event</h3>
+          <button id="cancelEditEventBtn" type="button" class="hidden text-xs text-slate-400 hover:text-white underline">
+            Cancel Edit
+          </button>
+        </div>
+
+        <input type="hidden" id="editEventId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Game Name *</label>
+            <input id="evNameInput" type="text" placeholder="e.g., BGMI Squad" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Type *</label>
+            <select id="evTypeInput" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500">
+              <option value="Solo">Solo</option>
+              <option value="Team">Team</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Entry Fee (₹) *</label>
+            <input id="evFeeInput" type="number" min="0" placeholder="50" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500" />
+          </div>
+
+          <div id="teamSizeFields" class="hidden sm:col-span-2 lg:col-span-2 grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Min Team Size *</label>
+              <input id="evMinSizeInput" type="number" min="2" value="2" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Max Team Size *</label>
+              <input id="evMaxSizeInput" type="number" min="2" value="4" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500" />
+            </div>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Short Note / Description</label>
+            <input id="evNoteInput" type="text" placeholder="e.g., Timed campus selfie &amp; riddle race" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500" />
+          </div>
+        </div>
+
+        <button
+          id="saveEventBtn"
+          type="button"
+          class="px-5 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-600 text-white font-bold text-xs transition"
+        >
+          + Save Game to Live Form
+        </button>
+      </div>
+
+      <div id="adminEventsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </div>
+
+    <!-- ===================================================================
+         ADMIN TAB 3: SETTINGS & POSTER QR
+         =================================================================== -->
+    <div id="adminTab-settings" class="admin-tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="rounded-2xl bg-charcoal-800 border border-white/10 p-5 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-gold-400">Fest &amp; Payment Settings</h3>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">College Name / Subtitle</label>
+          <input id="cfgCollegeName" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-sm text-white outline-none focus:border-saffron-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Organizer UPI ID</label>
+            <input id="cfgUpiId" type="text" placeholder="shaurya.event@upi" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-sm text-white outline-none focus:border-saffron-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Merchant / Payee Name</label>
+            <input id="cfgPayeeName" type="text" placeholder="SHAURYA" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-sm text-white outline-none focus:border-saffron-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">WhatsApp Group Invite Link</label>
+          <input id="cfgWhatsappLink" type="url" placeholder="https://chat.whatsapp.com/..." class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-sm text-white outline-none focus:border-saffron-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Admin PIN (4–6 digits)</label>
+          <input id="cfgAdminPin" type="text" inputmode="numeric" maxlength="6" placeholder="123456" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-sm font-mono text-white outline-none focus:border-saffron-500" />
+        </div>
+
+        <div class="pt-2 border-t border-white/10">
+          <label class="block text-xs font-semibold text-gold-400 mb-1">Google Sheets Web App URL (Live Cloud Sync)</label>
+          <input id="cfgSheetsUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs font-mono text-white outline-none focus:border-gold-400" />
+          <p class="text-[11px] text-slate-400 mt-1">Paste your Google Apps Script Web App URL inside <code class="text-gold-400">APPS_SCRIPT_URL</code> in <code class="text-gold-400">index.html</code> so all students sync automatically.</p>
+        </div>
+
+        <button id="saveSettingsBtn" type="button" class="w-full py-3 rounded-xl bg-saffron-500 hover:bg-saffron-600 text-white font-bold text-sm transition">
+          Save Settings to Cloud
+        </button>
+      </div>
+
+      <!-- Poster QR Code Generator -->
+      <div class="rounded-2xl bg-charcoal-800 border border-white/10 p-5 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-gold-400">Poster QR Code Generator</h3>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Registration Page URL</label>
+          <div class="flex gap-2">
+            <input
+              id="posterUrlInput"
+              type="url"
+              placeholder="https://your-site.vercel.app"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/10 text-xs text-white outline-none focus:border-saffron-500"
+            />
+            <button id="generatePosterQrBtn" type="button" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-600 text-white font-bold text-xs shrink-0">
+              Generate
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white p-5 text-center text-charcoal-950">
+          <p class="font-display text-2xl uppercase tracking-wider text-charcoal-900 mb-2">Scan to Register — SHAURYA</p>
+          <div id="posterQrContainer" class="qr-box flex justify-center items-center min-h-[210px]"></div>
+        </div>
+
+        <button id="downloadPosterQrBtn" type="button" class="w-full py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-charcoal-950 font-extrabold text-sm flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Download Poster QR (PNG)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       GOOGLE SHEETS CLOUD SYNC + APPLICATION LOGIC (100% FREE BACKEND)
+       ===================================================================== -->
+  <script>
+    /* ---------------------------------------------------------------------
+       1. PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW (INSIDE QUOTES)
+       Example: const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycb.../exec";
+       --------------------------------------------------------------------- */
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzr_3Pb0LEk2cmGJS13L1wdM5Vo6mkRr4OuWVG8KDAkLRRiJ15EikEiunTSiv6r25mPVQ/exec";
+
+    const STORAGE_KEYS = {
+      draft: 'shaurya_reg_draft_v3',
+      events: 'shaurya_cache_events_v3',
+      regs: 'shaurya_cache_regs_v3',
+      settings: 'shaurya_cache_settings_v3',
+      scriptUrl: 'shaurya_apps_script_url_v3'
+    };
+
+    const DEFAULT_EVENTS = [
+      {
+        id: 'ev_pushup',
+        name: 'Push-Up Challenge',
+        type: 'Solo',
+        price: 30,
+        minSize: 1,
+        maxSize: 1,
+        note: 'Max reps in 60 seconds • Open ground',
+        active: true,
+        order: 1
+      },
+      {
+        id: 'ev_scavenger',
+        name: 'Photo Scavenger Hunt',
+        type: 'Team',
+        price: 100,
+        minSize: 2,
+        maxSize: 4,
+        note: 'Timed campus selfie & riddle race',
+        active: true,
+        order: 2
+      },
+      {
+        id: 'ev_sprint',
+        name: '100m Sprint',
+        type: 'Solo',
+        price: 40,
+        minSize: 1,
+        maxSize: 1,
+        note: 'Track dash qualifier & finals',
+        active: true,
+        order: 3
+      },
+      {
+        id: 'ev_tugofwar',
+        name: 'Tug of War',
+        type: 'Team',
+        price: 200,
+        minSize: 5,
+        maxSize: 8,
+        note: 'Knockout squad rope battle',
+        active: true,
+        order: 4
+      }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      collegeName: 'College Sports & Cultural Fest',
+      upiId: 'shaurya.event@upi',
+      payeeName: 'SHAURYA',
+      whatsappLink: 'https://chat.whatsapp.com/',
+      adminPin: '1234'
+    };
+
+    /* ---------------------------------------------------------------------
+       2. APPLICATION STATE
+       --------------------------------------------------------------------- */
+    let settings = { ...DEFAULT_SETTINGS };
+    let eventsList = [];
+    let registrationsList = [];
+
+    let selectedEventIds = new Set();
+    let teamData = {};
+    let isPaymentStepOpen = false;
+    let uploadedScreenshotDataUrl = '';
+    let expandedRegIds = new Set();
+    let activePassData = null;
+    let isPassScreenLocked = false;
+    let pendingConfirmAction = null;
+    let syncTimer = null;
+    let isSyncing = false;
+
+    function getActiveScriptUrl() {
+      const hardcoded = String(APPS_SCRIPT_URL || '').trim();
+      if (hardcoded) return hardcoded;
+      try {
+        return String(localStorage.getItem(STORAGE_KEYS.scriptUrl) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setSyncBadge(mode, label) {
+      const badge = document.getElementById('cloudSyncBadge');
+      if (!badge) return;
+      if (mode === 'live') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>${escapeHtml(label || 'Sheet Live')}`;
+      } else if (mode === 'syncing') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold-500/15 text-gold-400 border border-gold-500/30';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-ping"></span>Syncing...`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Local Mode`;
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       3. LOCAL CACHE & DRAFT PERSISTENCE (SURVIVES LOW-RAM TAB RELOADS)
+       --------------------------------------------------------------------- */
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+        localStorage.setItem(STORAGE_KEYS.events, JSON.stringify(eventsList));
+        // Store registrations without huge screenshots if quota is tight
+        try {
+          localStorage.setItem(STORAGE_KEYS.regs, JSON.stringify(registrationsList));
+        } catch (err) {
+          const lightRegs = registrationsList.map(r => ({ ...r, screenshot: '' }));
+          localStorage.setItem(STORAGE_KEYS.regs, JSON.stringify(lightRegs));
+        }
+      } catch (e) {}
+    }
+
+    function loadLocalCache() {
+      try {
+        const s = localStorage.getItem(STORAGE_KEYS.settings);
+        if (s) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(s) };
+        const ev = localStorage.getItem(STORAGE_KEYS.events);
+        if (ev) eventsList = JSON.parse(ev);
+        const rg = localStorage.getItem(STORAGE_KEYS.regs);
+        if (rg) registrationsList = JSON.parse(rg);
+      } catch (e) {}
+      if (!Array.isArray(eventsList) || eventsList.length === 0) {
+        eventsList = DEFAULT_EVENTS.map(e => ({ ...e }));
+      }
+      if (!Array.isArray(registrationsList)) {
+        registrationsList = [];
+      }
+    }
+
+    function saveDraftToStorage() {
+      const baseDraft = {
+        fullName: document.getElementById('fullName').value,
+        whatsappNumber: document.getElementById('whatsappNumber').value,
+        deptYear: document.getElementById('deptYear').value,
+        secretPassPin: document.getElementById('secretPassPin').value,
+        utrInput: document.getElementById('utrInput').value,
+        selectedEventIds: Array.from(selectedEventIds),
+        teamData,
+        isPaymentStepOpen,
+        uploadedScreenshotDataUrl
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(baseDraft));
+      } catch (e) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.draft, JSON.stringify({ ...baseDraft, uploadedScreenshotDataUrl: '' }));
+        } catch (err) {}
+      }
+    }
+
+    function loadDraftFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.draft);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearDraftFromStorage() {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.draft);
+      } catch (e) {}
+    }
+
+    function restoreDraftFields(draft) {
+      if (!draft) return;
+      if (draft.fullName) document.getElementById('fullName').value = draft.fullName;
+      if (draft.whatsappNumber) document.getElementById('whatsappNumber').value = draft.whatsappNumber;
+      if (draft.deptYear) document.getElementById('deptYear').value = draft.deptYear;
+      if (draft.secretPassPin) document.getElementById('secretPassPin').value = draft.secretPassPin;
+      if (draft.utrInput) document.getElementById('utrInput').value = draft.utrInput;
+      if (Array.isArray(draft.selectedEventIds)) {
+        selectedEventIds = new Set(draft.selectedEventIds);
+      }
+      if (draft.teamData && typeof draft.teamData === 'object') {
+        teamData = draft.teamData;
+      }
+      if (draft.uploadedScreenshotDataUrl) {
+        uploadedScreenshotDataUrl = draft.uploadedScreenshotDataUrl;
+        showScreenshotPreview(uploadedScreenshotDataUrl);
+      }
+      isPaymentStepOpen = Boolean(draft.isPaymentStepOpen);
+    }
+
+    /* ---------------------------------------------------------------------
+       4. GOOGLE APPS SCRIPT API CLIENT (CORS-SAFE GET & POST)
+       --------------------------------------------------------------------- */
+    async function apiGetAll(silent = false) {
+      const url = getActiveScriptUrl();
+      if (!url) {
+        setSyncBadge('local', 'Local Mode');
+        return false;
+      }
+      if (isSyncing) return false;
+      isSyncing = true;
+      if (!silent) setSyncBadge('syncing');
+
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=getAll&_t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error(data?.error || 'Sync failed');
+
+        if (data.settings) {
+          settings = { ...DEFAULT_SETTINGS, ...data.settings };
+        }
+        if (Array.isArray(data.events) && data.events.length > 0) {
+          eventsList = data.events.sort((a, b) => Number(a.order || 99) - Number(b.order || 99));
+        }
+        if (Array.isArray(data.registrations)) {
+          registrationsList = data.registrations.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+        }
+
+        saveLocalCache();
+        applySettingsToUI();
+        renderPublicEvents();
+        if (isPaymentStepOpen && selectedEventIds.size > 0) {
+          openPaymentSection(false);
+        }
+        updateAdminStats();
+        renderAdminRegistrations();
+        renderAdminEvents();
+        populateEventFilterDropdown();
+
+        if (activePassData && activePassData.passId) {
+          const updated = registrationsList.find(r => r.passId === activePassData.passId);
+          if (updated) {
+            activePassData = updated;
+            updatePassStatusBadges(updated);
+          }
+        }
+
+        setSyncBadge('live', 'Sheet Live');
+        return true;
+      } catch (err) {
+        console.error('Google Sheets GET error:', err);
+        setSyncBadge('local', 'Offline Cache');
+        if (!silent) showToast('Could not reach Google Sheet. Using cached data.', 'error');
+        return false;
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function apiPostAction(action, bodyObj = {}) {
+      const url = getActiveScriptUrl();
+      if (!url) return { ok: true, localOnly: true };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({ action, ...bodyObj })
+      });
+      const data = await res.json();
+      if (!data || !data.ok) {
+        throw new Error(data?.error || 'Google Sheet action failed');
+      }
+      return data;
+    }
+
+    /* ---------------------------------------------------------------------
+       5. UI UTILITIES (Toast, Confirm Modal, Clipboard, Image Compression)
+       --------------------------------------------------------------------- */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-charcoal-800 border-gold-500/40 text-white',
+        success: 'bg-emerald-500 border-emerald-400 text-charcoal-950 font-bold',
+        error: 'bg-red-500 border-red-400 text-white font-semibold'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm text-center transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      pendingConfirmAction = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function copyToClipboard(text) {
+      const copyBtn = document.getElementById('copyUpiBtn');
+      const setCopiedBadge = () => {
+        if (copyBtn) {
+          copyBtn.textContent = 'Copied! ✓';
+          copyBtn.classList.remove('bg-charcoal-900', 'text-white');
+          copyBtn.classList.add('bg-emerald-500', 'text-charcoal-950');
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy UPI ID';
+            copyBtn.classList.remove('bg-emerald-500', 'text-charcoal-950');
+            copyBtn.classList.add('bg-charcoal-900', 'text-white');
+          }, 2200);
+        }
+      };
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            setCopiedBadge();
+            showToast(`Copied UPI ID: ${text}`, 'success');
+          }).catch(() => {
+            fallbackCopyText(text, setCopiedBadge);
+          });
+        } else {
+          fallbackCopyText(text, setCopiedBadge);
+        }
+      } catch (err) {
+        fallbackCopyText(text, setCopiedBadge);
+      }
+    }
+
+    function fallbackCopyText(text, onSuccess) {
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        if (onSuccess) onSuccess();
+        showToast(`Copied UPI ID: ${text}`, 'success');
+      } catch (err) {
+        showToast('Long-press the UPI ID to copy manually.', 'error');
+      }
+    }
+
+    async function handlePasteUtrFromClipboard() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          const digits = (text || '').replace(/\D/g, '').slice(0, 12);
+          if (digits.length > 0) {
+            document.getElementById('utrInput').value = digits;
+            saveDraftToStorage();
+            showToast(digits.length === 12 ? '12-digit UTR pasted!' : `Pasted ${digits.length} digits from clipboard.`, 'success');
+          } else {
+            showToast('No numbers found in clipboard. Paste manually into the box.', 'info');
+            document.getElementById('utrInput').focus();
+          }
+        } else {
+          document.getElementById('utrInput').focus();
+          showToast('Long-press the UTR box and tap Paste.', 'info');
+        }
+      } catch (err) {
+        document.getElementById('utrInput').focus();
+        showToast('Tap the UTR box and select Paste.', 'info');
+      }
+    }
+
+    // Compress screenshot to <= 44,000 chars so it always fits cleanly inside a single Google Sheet cell (50k limit)
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let maxDim = 520;
+            let quality = 0.50;
+            let dataUrl = '';
+
+            for (let attempt = 0; attempt < 4; attempt++) {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+              if (dataUrl.length <= 44000) break;
+              maxDim = Math.round(maxDim * 0.78);
+              quality = Math.max(0.28, quality - 0.1);
+            }
+            resolve(dataUrl);
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function showScreenshotPreview(dataUrl) {
+      document.getElementById('screenshotPreviewImg').src = dataUrl;
+      document.getElementById('screenshotPreviewBox').classList.remove('hidden');
+      document.getElementById('screenshotFileLabel').textContent = 'Change Payment Screenshot';
+    }
+
+    function clearScreenshotPreview() {
+      uploadedScreenshotDataUrl = '';
+      document.getElementById('screenshotInput').value = '';
+      document.getElementById('screenshotPreviewImg').src = '';
+      document.getElementById('screenshotPreviewBox').classList.add('hidden');
+      document.getElementById('screenshotFileLabel').textContent = 'Tap to Choose Payment Screenshot';
+      saveDraftToStorage();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ---------------------------------------------------------------------
+       6. INITIALIZATION & BACKGROUND SYNC
+       --------------------------------------------------------------------- */
+    async function initApp() {
+      loadLocalCache();
+      const savedDraft = loadDraftFromStorage();
+      restoreDraftFields(savedDraft);
+
+      document.getElementById('eventsLoading').classList.add('hidden');
+      applySettingsToUI();
+      renderPublicEvents();
+      if (isPaymentStepOpen && selectedEventIds.size > 0) {
+        openPaymentSection(false);
+      }
+      updateAdminStats();
+      renderAdminEvents();
+      renderAdminRegistrations();
+      populateEventFilterDropdown();
+
+      await apiGetAll(false);
+
+      // Keep registrations & verification statuses synced across phones every 15s
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        if (getActiveScriptUrl()) {
+          apiGetAll(true);
+        }
+      }, 15000);
+    }
+
+    function applySettingsToUI() {
+      document.getElementById('headerCollegeName').textContent = settings.collegeName || 'College Sports & Cultural Fest';
+      document.getElementById('cfgCollegeName').value = settings.collegeName || '';
+      document.getElementById('cfgUpiId').value = settings.upiId || '';
+      document.getElementById('cfgPayeeName').value = settings.payeeName || 'SHAURYA';
+      document.getElementById('cfgWhatsappLink').value = settings.whatsappLink || '';
+      document.getElementById('cfgAdminPin').value = settings.adminPin || '1234';
+      document.getElementById('cfgSheetsUrl').value = getActiveScriptUrl();
+
+      const isDefaultPin = String(settings.adminPin || '1234').trim() === '1234';
+      document.getElementById('defaultPinWarningBanner').classList.toggle('hidden', !isDefaultPin);
+    }
+
+    /* ---------------------------------------------------------------------
+       7. PUBLIC PORTAL TAB SWITCHING (NEW REGISTRATION vs FIND MY PASS)
+       --------------------------------------------------------------------- */
+    function switchPublicTab(tab) {
+      const isNew = tab === 'new';
+      const newBtn = document.getElementById('tabNewRegBtn');
+      const findBtn = document.getElementById('tabFindPassBtn');
+
+      newBtn.className = isNew
+        ? 'py-2 px-3 rounded-xl bg-gradient-to-r from-saffron-500 to-saffron-600 text-white font-bold text-xs sm:text-sm transition shadow-md'
+        : 'py-2 px-3 rounded-xl text-slate-300 hover:text-white font-bold text-xs sm:text-sm transition';
+
+      findBtn.className = !isNew
+        ? 'py-2 px-3 rounded-xl bg-gradient-to-r from-saffron-500 to-saffron-600 text-white font-bold text-xs sm:text-sm transition shadow-md flex items-center justify-center gap-1.5'
+        : 'py-2 px-3 rounded-xl text-slate-300 hover:text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5';
+
+      document.getElementById('registrationView').classList.toggle('hidden', !isNew);
+      document.getElementById('findPassView').classList.toggle('hidden', isNew);
+      document.getElementById('stickyBottomBar').classList.toggle('hidden', !isNew || isPaymentStepOpen);
+      document.getElementById('lookupErrorMsg').classList.add('hidden');
+      document.getElementById('multiplePassesBox').classList.add('hidden');
+    }
+
+    /* ---------------------------------------------------------------------
+       8. PUBLIC REGISTRATION FORM RENDERING & TEAM BUILDER
+       --------------------------------------------------------------------- */
+    function renderPublicEvents() {
+      const container = document.getElementById('eventsList');
+      const activeEvents = eventsList.filter(ev => ev.active !== false && ev.active !== 'FALSE');
+      const registrantName = document.getElementById('fullName').value.trim();
+
+      const activeIds = new Set(activeEvents.map(e => String(e.id)));
+      for (const id of Array.from(selectedEventIds)) {
+        if (!activeIds.has(String(id))) selectedEventIds.delete(id);
+      }
+
+      if (activeEvents.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">No active events available right now.</p>`;
+        updateTotalsUI();
+        return;
+      }
+
+      container.innerHTML = '';
+
+      activeEvents.forEach(ev => {
+        const evId = String(ev.id);
+        const isSelected = selectedEventIds.has(evId);
+        const isTeam = ev.type === 'Team';
+        const minSize = Number(ev.minSize || 2);
+        const maxSize = Number(ev.maxSize || 4);
+
+        if (isSelected && isTeam && !teamData[evId]) {
+          teamData[evId] = {
+            teamName: '',
+            members: Array(Math.max(1, minSize - 1)).fill('')
+          };
+        }
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border-2 transition-all duration-200 overflow-hidden ${
+          isSelected
+            ? 'bg-charcoal-900 border-saffron-500 shadow-lg shadow-saffron-500/20'
+            : 'bg-charcoal-900/70 border-white/10 hover:border-white/25'
+        }`;
+
+        const headerBtn = document.createElement('button');
+        headerBtn.type = 'button';
+        headerBtn.className = 'w-full p-3.5 sm:p-4 flex items-center justify-between gap-3 text-left';
+        headerBtn.onclick = () => toggleEventSelection(evId);
+
+        headerBtn.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${
+              isSelected ? 'bg-saffron-500 border-saffron-500' : 'border-slate-500'
+            }">
+              ${isSelected ? '<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-sm sm:text-base text-white">${escapeHtml(ev.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  isTeam
+                    ? 'bg-gold-500/20 text-gold-400 border border-gold-500/30'
+                    : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                }">
+                  ${isTeam ? `Team (${minSize}–${maxSize})` : 'Solo'}
+                </span>
+              </div>
+              ${ev.note ? `<p class="text-xs text-slate-400 mt-0.5">${escapeHtml(ev.note)}</p>` : ''}
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="font-display text-2xl text-gold-400 leading-none">₹${Number(ev.price || 0)}</p>
+            <p class="text-[10px] text-slate-400">${isTeam ? 'per team' : 'per player'}</p>
+          </div>
+        `;
+
+        card.appendChild(headerBtn);
+
+        if (isSelected && isTeam) {
+          const tState = teamData[evId];
+          const teamBox = document.createElement('div');
+          teamBox.className = 'px-4 pb-4 pt-3 border-t border-white/10 bg-charcoal-950/70 space-y-3';
+
+          const teamNameWrap = document.createElement('div');
+          teamNameWrap.innerHTML = `
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-gold-400 mb-1">
+              ${escapeHtml(ev.name)} — Team Name *
+            </label>
+          `;
+          const teamNameInput = document.createElement('input');
+          teamNameInput.type = 'text';
+          teamNameInput.placeholder = 'e.g., Thunder Strikers';
+          teamNameInput.value = tState.teamName;
+          teamNameInput.className = 'w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-white/15 focus:border-gold-400 outline-none text-sm text-white placeholder-slate-500';
+          teamNameInput.oninput = (e) => {
+            teamData[evId].teamName = e.target.value;
+            saveDraftToStorage();
+          };
+          teamNameWrap.appendChild(teamNameInput);
+          teamBox.appendChild(teamNameWrap);
+
+          const capRow = document.createElement('div');
+          capRow.className = 'flex items-center justify-between px-3.5 py-2 rounded-xl bg-charcoal-800 border border-white/5 text-xs';
+          capRow.innerHTML = `
+            <span class="text-slate-300 font-medium truncate">
+              <span class="text-gold-400 font-bold">Member 1 (You):</span> ${escapeHtml(registrantName || 'Enter your name in Step 2')}
+            </span>
+            <span class="text-[10px] uppercase font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded shrink-0 ml-2">Captain</span>
+          `;
+          teamBox.appendChild(capRow);
+
+          const membersWrap = document.createElement('div');
+          membersWrap.className = 'space-y-2';
+
+          tState.members.forEach((mVal, idx) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2';
+
+            const mInput = document.createElement('input');
+            mInput.type = 'text';
+            mInput.placeholder = `Member ${idx + 2} Full Name *`;
+            mInput.value = mVal;
+            mInput.className = 'flex-1 px-3.5 py-2 rounded-xl bg-charcoal-900 border border-white/10 focus:border-saffron-500 outline-none text-xs sm:text-sm text-white placeholder-slate-500';
+            mInput.oninput = (e) => {
+              teamData[evId].members[idx] = e.target.value;
+              saveDraftToStorage();
+            };
+            row.appendChild(mInput);
+
+            if (tState.members.length + 1 > minSize) {
+              const rmBtn = document.createElement('button');
+              rmBtn.type = 'button';
+              rmBtn.title = 'Remove Member';
+              rmBtn.className = 'p-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 transition shrink-0';
+              rmBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+              rmBtn.onclick = () => {
+                teamData[evId].members.splice(idx, 1);
+                saveDraftToStorage();
+                renderPublicEvents();
+              };
+              row.appendChild(rmBtn);
+            }
+
+            membersWrap.appendChild(row);
+          });
+
+          teamBox.appendChild(membersWrap);
+
+          const currentTotal = tState.members.length + 1;
+          const footer = document.createElement('div');
+          footer.className = 'flex items-center justify-between pt-1';
+
+          const sizeLabel = document.createElement('span');
+          sizeLabel.className = 'text-[11px] text-slate-400';
+          sizeLabel.textContent = `Squad size: ${currentTotal} / ${maxSize} players`;
+          footer.appendChild(sizeLabel);
+
+          if (currentTotal < maxSize) {
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'px-3 py-1.5 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/30 text-gold-400 text-xs font-bold transition';
+            addBtn.textContent = '+ Add Member';
+            addBtn.onclick = () => {
+              teamData[evId].members.push('');
+              saveDraftToStorage();
+              renderPublicEvents();
+            };
+            footer.appendChild(addBtn);
+          }
+
+          teamBox.appendChild(footer);
+          card.appendChild(teamBox);
+        }
+
+        container.appendChild(card);
+      });
+
+      updateTotalsUI();
+    }
+
+    function toggleEventSelection(eventId) {
+      const id = String(eventId);
+      if (selectedEventIds.has(id)) {
+        selectedEventIds.delete(id);
+      } else {
+        selectedEventIds.add(id);
+      }
+      isPaymentStepOpen = false;
+      document.getElementById('paymentSection').classList.add('hidden');
+      document.getElementById('stickyBottomBar').classList.remove('hidden');
+      saveDraftToStorage();
+      renderPublicEvents();
+    }
+
+    function calculateTotal() {
+      return eventsList
+        .filter(ev => ev.active !== false && ev.active !== 'FALSE' && selectedEventIds.has(String(ev.id)))
+        .reduce((sum, ev) => sum + Number(ev.price || 0), 0);
+    }
+
+    function updateTotalsUI() {
+      const total = calculateTotal();
+      const count = selectedEventIds.size;
+      document.getElementById('stickyTotalAmount').textContent = `₹${total}`;
+      document.getElementById('selectedCountBadge').textContent = `${count} Selected`;
+      document.getElementById('proceedToPayBtn').disabled = count === 0;
+    }
+
+    /* ---------------------------------------------------------------------
+       9. VALIDATION, LIVE UPI QR & SUBMISSION TO GOOGLE SHEETS
+       --------------------------------------------------------------------- */
+    function validatePublicForm() {
+      const name = document.getElementById('fullName').value.trim();
+      const phone = document.getElementById('whatsappNumber').value.trim();
+      const dept = document.getElementById('deptYear').value.trim();
+      const secretPin = document.getElementById('secretPassPin').value.trim();
+      const phoneErr = document.getElementById('phoneError');
+
+      if (selectedEventIds.size === 0) {
+        showToast('Please select at least one event first.', 'error');
+        return false;
+      }
+
+      const selectedEvents = eventsList.filter(ev => selectedEventIds.has(String(ev.id)));
+      for (const ev of selectedEvents) {
+        const evId = String(ev.id);
+        if (ev.type === 'Team') {
+          const tState = teamData[evId];
+          if (!tState || !tState.teamName.trim()) {
+            showToast(`Please enter a Team Name for ${ev.name}.`, 'error');
+            return false;
+          }
+          const emptyIdx = tState.members.findIndex(m => !m.trim());
+          if (emptyIdx !== -1) {
+            showToast(`Please enter Member ${emptyIdx + 2}'s name for ${ev.name}.`, 'error');
+            return false;
+          }
+        }
+      }
+
+      if (!name) {
+        showToast('Please enter your Full Name in Step 2.', 'error');
+        document.getElementById('fullName').focus();
+        return false;
+      }
+      if (!/^\d{10}$/.test(phone)) {
+        phoneErr.classList.remove('hidden');
+        showToast('Please enter a valid 10-digit WhatsApp number.', 'error');
+        document.getElementById('whatsappNumber').focus();
+        return false;
+      } else {
+        phoneErr.classList.add('hidden');
+      }
+      if (!dept) {
+        showToast('Please enter your College / Department & Year.', 'error');
+        document.getElementById('deptYear').focus();
+        return false;
+      }
+      if (!/^\d{4}$/.test(secretPin)) {
+        showToast('Please create a 4-digit numeric Secret Pass PIN.', 'error');
+        document.getElementById('secretPassPin').focus();
+        return false;
+      }
+      return true;
+    }
+
+    function openPaymentSection(shouldScroll = true) {
+      if (!validatePublicForm()) return;
+
+      isPaymentStepOpen = true;
+      saveDraftToStorage();
+
+      const selectedEvents = eventsList.filter(ev => selectedEventIds.has(String(ev.id)));
+      const total = calculateTotal();
+
+      document.getElementById('paymentBreakdown').innerHTML = selectedEvents.map(ev => {
+        const evId = String(ev.id);
+        return `
+          <div class="flex items-center justify-between text-slate-200">
+            <span>${escapeHtml(ev.name)} ${ev.type === 'Team' ? `<span class="text-xs text-slate-400">(${escapeHtml(teamData[evId].teamName.trim())})</span>` : ''}</span>
+            <span class="font-semibold text-white">₹${Number(ev.price || 0)}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('paymentTotalDisplay').textContent = `₹${total}`;
+      document.getElementById('upiIdDisplay').textContent = settings.upiId || 'shaurya.event@upi';
+
+      const payee = encodeURIComponent(settings.payeeName || 'SHAURYA');
+      const upiUri = `upi://pay?pa=${encodeURIComponent(settings.upiId || 'shaurya.event@upi')}&pn=${payee}&am=${total}&cu=INR&tn=ShauryaReg`;
+      document.getElementById('upiDeepLinkBtn').href = upiUri;
+
+      const qrContainer = document.getElementById('upiQrContainer');
+      qrContainer.innerHTML = '';
+      try {
+        new QRCode(qrContainer, {
+          text: upiUri,
+          width: 190,
+          height: 190,
+          colorDark: '#0f1322',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (err) {
+        qrContainer.innerHTML = '<p class="text-xs text-red-600">QR preview unavailable. Use the UPI button or copy UPI ID.</p>';
+      }
+
+      document.getElementById('stickyBottomBar').classList.add('hidden');
+      const paySection = document.getElementById('paymentSection');
+      paySection.classList.remove('hidden');
+      if (shouldScroll) {
+        paySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    async function handleConfirmPayment() {
+      if (!validatePublicForm()) return;
+
+      const utr = document.getElementById('utrInput').value.trim();
+      const hasValidUtr = /^\d{12}$/.test(utr);
+      const hasScreenshot = Boolean(uploadedScreenshotDataUrl);
+
+      if (!hasValidUtr && !hasScreenshot) {
+        showToast('Please enter a 12-digit UTR number OR upload a payment screenshot.', 'error');
+        document.getElementById('utrInput').focus();
+        return;
+      }
+
+      if (utr && !hasValidUtr) {
+        showToast('UTR must be exact 12 digits (or clear it and upload screenshot).', 'error');
+        document.getElementById('utrInput').focus();
+        return;
+      }
+
+      if (hasValidUtr) {
+        const duplicateUtr = registrationsList.some(r => String(r.utr || '').trim() === utr);
+        if (duplicateUtr) {
+          showToast('This 12-digit UTR number has already been used for a registration!', 'error');
+          document.getElementById('utrInput').focus();
+          return;
+        }
+      }
+
+      const btn = document.getElementById('confirmPaymentBtn');
+      const btnLabel = document.getElementById('confirmBtnLabel');
+      btn.disabled = true;
+      btnLabel.textContent = 'Saving to Google Sheet...';
+
+      const name = document.getElementById('fullName').value.trim();
+      const phone = document.getElementById('whatsappNumber').value.trim();
+      const dept = document.getElementById('deptYear').value.trim();
+      const secretPin = document.getElementById('secretPassPin').value.trim();
+      const selectedEvents = eventsList.filter(ev => selectedEventIds.has(String(ev.id)));
+      const total = calculateTotal();
+      const passId = 'SHR-' + Math.floor(1000 + Math.random() * 9000);
+
+      const eventDetails = selectedEvents.map(ev => {
+        const evId = String(ev.id);
+        if (ev.type === 'Team') {
+          return {
+            id: evId,
+            name: ev.name,
+            type: ev.type,
+            price: Number(ev.price || 0),
+            teamName: teamData[evId].teamName.trim(),
+            roster: [name, ...teamData[evId].members.map(m => m.trim())]
+          };
+        }
+        return {
+          id: evId,
+          name: ev.name,
+          type: ev.type,
+          price: Number(ev.price || 0),
+          teamName: '',
+          roster: [name]
+        };
+      });
+
+      const payload = {
+        id: 'reg_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        passId,
+        timestamp: new Date().toISOString(),
+        name,
+        phone,
+        dept,
+        secretPin,
+        events: eventDetails,
+        total,
+        utr: hasValidUtr ? utr : 'SCREENSHOT-ONLY',
+        screenshot: hasScreenshot ? uploadedScreenshotDataUrl : '',
+        status: 'Pending',
+        checkedIn: false,
+        checkedInAt: ''
+      };
+
+      try {
+        await apiPostAction('register', { payload });
+        registrationsList.unshift(payload);
+        saveLocalCache();
+        updateAdminStats();
+        renderAdminRegistrations();
+
+        clearDraftFromStorage();
+        isPaymentStepOpen = false;
+        showConfirmationPass(payload);
+        showToast('Registration locked! Entry Pass generated.', 'success');
+      } catch (err) {
+        console.error('Error saving registration:', err);
+        showToast(err.message || 'Could not save registration. Please try again.', 'error');
+      } finally {
+        btn.disabled = false;
+        btnLabel.textContent = 'Submit Registration & Get Entry Pass';
+      }
+    }
+
+    function updatePassStatusBadges(data) {
+      const payBox = document.getElementById('passPaymentBadgeBox');
+      const payText = document.getElementById('passPaymentBadgeText');
+      const status = data.status || 'Pending';
+
+      if (status === 'Verified') {
+        payBox.className = 'rounded-xl bg-emerald-500/15 border border-emerald-500/40 p-3';
+        payText.className = 'text-xs font-extrabold text-emerald-400 mt-0.5';
+        payText.textContent = 'VERIFIED PAYMENT ✓';
+      } else if (status === 'Rejected') {
+        payBox.className = 'rounded-xl bg-red-500/15 border border-red-500/40 p-3';
+        payText.className = 'text-xs font-extrabold text-red-400 mt-0.5';
+        payText.textContent = 'PAYMENT REJECTED';
+      } else {
+        payBox.className = 'rounded-xl bg-amber-500/15 border border-amber-500/40 p-3';
+        payText.className = 'text-xs font-extrabold text-amber-400 mt-0.5';
+        payText.textContent = 'PENDING VERIFICATION';
+      }
+
+      const gateBox = document.getElementById('passGateBadgeBox');
+      const gateText = document.getElementById('passGateBadgeText');
+      if (data.checkedIn) {
+        gateBox.className = 'rounded-xl bg-purple-500/15 border border-purple-500/40 p-3';
+        gateText.className = 'text-xs font-extrabold text-purple-300 mt-0.5';
+        gateText.textContent = 'ALREADY CHECKED IN';
+      } else {
+        gateBox.className = 'rounded-xl bg-sky-500/15 border border-sky-500/40 p-3';
+        gateText.className = 'text-xs font-extrabold text-sky-300 mt-0.5';
+        gateText.textContent = 'READY FOR ENTRY';
+      }
+    }
+
+    function lockBrowserBackButton() {
+      isPassScreenLocked = true;
+      try {
+        window.history.pushState({ shauryaPassLocked: true }, '', window.location.href);
+      } catch (e) {}
+    }
+
+    function showConfirmationPass(data) {
+      activePassData = data;
+      document.getElementById('publicPortalView').classList.add('hidden');
+      document.getElementById('stickyBottomBar').classList.add('hidden');
+      document.getElementById('confirmationView').classList.remove('hidden');
+
+      document.getElementById('passRegId').textContent = data.passId;
+      document.getElementById('passName').textContent = data.name;
+      document.getElementById('passPhone').textContent = `+91 ${data.phone}`;
+      document.getElementById('passDept').textContent = data.dept;
+      document.getElementById('passUtr').textContent = data.utr === 'SCREENSHOT-ONLY' ? 'Screenshot Uploaded ✓' : data.utr;
+      document.getElementById('passTotal').textContent = `₹${data.total}`;
+
+      updatePassStatusBadges(data);
+
+      const waBtn = document.getElementById('passWhatsappBtn');
+      if (settings.whatsappLink && settings.whatsappLink.trim()) {
+        waBtn.href = settings.whatsappLink.trim();
+        waBtn.classList.remove('hidden');
+      } else {
+        waBtn.classList.add('hidden');
+      }
+
+      document.getElementById('passEventsList').innerHTML = (data.events || []).map(ev => `
+        <div class="rounded-xl bg-charcoal-900 border border-white/10 p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-white">${escapeHtml(ev.name)}</span>
+            <span class="font-bold text-xs text-gold-400">₹${ev.price}</span>
+          </div>
+          ${ev.type === 'Team' ? `
+            <p class="text-xs text-saffron-500 font-semibold mt-1">Team: ${escapeHtml(ev.teamName)}</p>
+            <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">
+              <span class="text-slate-400 font-semibold">Squad:</span> ${(ev.roster || []).map(escapeHtml).join(', ')}
+            </p>
+          ` : `<p class="text-[11px] text-slate-400 mt-0.5">Solo Entry</p>`}
+        </div>
+      `).join('');
+
+      lockBrowserBackButton();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetForNewRegistration() {
+      isPassScreenLocked = false;
+      isPaymentStepOpen = false;
+      activePassData = null;
+      selectedEventIds.clear();
+      teamData = {};
+      clearDraftFromStorage();
+      clearScreenshotPreview();
+
+      document.getElementById('fullName').value = '';
+      document.getElementById('whatsappNumber').value = '';
+      document.getElementById('deptYear').value = '';
+      document.getElementById('secretPassPin').value = '';
+      document.getElementById('utrInput').value = '';
+      document.getElementById('paymentSection').classList.add('hidden');
+
+      document.getElementById('confirmationView').classList.add('hidden');
+      document.getElementById('publicPortalView').classList.remove('hidden');
+      switchPublicTab('new');
+      renderPublicEvents();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ---------------------------------------------------------------------
+       9B. FIND MY PASS (WHATSAPP NUMBER + 4-DIGIT SECRET PIN)
+       --------------------------------------------------------------------- */
+    async function handleRetrievePass() {
+      const phone = document.getElementById('lookupPhoneInput').value.trim();
+      const pin = document.getElementById('lookupPinInput').value.trim();
+      const errBox = document.getElementById('lookupErrorMsg');
+      const multiBox = document.getElementById('multiplePassesBox');
+      const multiList = document.getElementById('multiplePassesList');
+      const btn = document.getElementById('retrievePassBtn');
+
+      errBox.classList.add('hidden');
+      multiBox.classList.add('hidden');
+
+      if (!/^\d{10}$/.test(phone) || !/^\d{4}$/.test(pin)) {
+        errBox.textContent = 'Invalid WhatsApp number or 4-digit PIN';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (getActiveScriptUrl()) {
+        btn.disabled = true;
+        btn.querySelector('span').textContent = 'Checking Cloud...';
+        await apiGetAll(true);
+        btn.disabled = false;
+        btn.querySelector('span').textContent = 'Unlock & View My Pass';
+      }
+
+      const matches = registrationsList.filter(
+        r => String(r.phone || '').trim() === phone && String(r.secretPin || '').trim() === pin
+      );
+
+      if (matches.length === 0) {
+        errBox.textContent = 'Invalid WhatsApp number or 4-digit PIN';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (matches.length === 1) {
+        showConfirmationPass(matches[0]);
+        showToast('Pass unlocked!', 'success');
+        return;
+      }
+
+      multiBox.classList.remove('hidden');
+      multiList.innerHTML = '';
+      matches.forEach(pass => {
+        const cardBtn = document.createElement('button');
+        cardBtn.type = 'button';
+        cardBtn.className = 'w-full p-3.5 rounded-xl bg-charcoal-900 hover:bg-charcoal-700 border border-white/10 text-left flex items-center justify-between gap-3 transition';
+        cardBtn.innerHTML = `
+          <div>
+            <p class="font-mono text-xs font-extrabold text-gold-400">${escapeHtml(pass.passId)} • ${escapeHtml(pass.name)}</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">${(pass.events || []).map(e => escapeHtml(e.name)).join(', ')}</p>
+          </div>
+          <span class="text-xs font-bold text-saffron-500 shrink-0">Open →</span>
+        `;
+        cardBtn.onclick = () => showConfirmationPass(pass);
+        multiList.appendChild(cardBtn);
+      });
+    }
+
+    /* ---------------------------------------------------------------------
+       9C. OFFLINE HIGH-RES ENTRY PASS PNG GENERATOR (HTML5 CANVAS)
+       --------------------------------------------------------------------- */
+    function downloadEntryPassPng() {
+      if (!activePassData) return;
+
+      const data = activePassData;
+      const canvas = document.getElementById('passRenderCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const width = 900;
+      const eventsHeight = (data.events || []).length * 105;
+      const height = 760 + eventsHeight;
+
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.fillStyle = '#0f1322';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = '#ffb300';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(24, 24, width - 48, height - 48);
+
+      const grad = ctx.createLinearGradient(24, 24, width - 24, 170);
+      grad.addColorStop(0, '#ff5722');
+      grad.addColorStop(1, '#ffb300');
+      ctx.fillStyle = grad;
+      ctx.fillRect(24, 24, width - 48, 150);
+
+      ctx.fillStyle = '#0f1322';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.fillText('OFFICIAL ENTRY PASS', 56, 70);
+
+      ctx.font = 'bold 64px Teko, sans-serif';
+      ctx.fillText('SHAURYA', 56, 136);
+
+      ctx.fillStyle = '#0f1322';
+      ctx.fillRect(width - 280, 56, 224, 80);
+      ctx.fillStyle = '#ffb300';
+      ctx.font = 'bold 34px monospace';
+      ctx.fillText(data.passId, width - 256, 108);
+
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '600 20px Inter, sans-serif';
+      ctx.fillText(settings.collegeName || 'College Sports & Cultural Fest', 56, 220);
+
+      const payStatus = data.status === 'Verified' ? 'PAYMENT: VERIFIED ✓' : 'PAYMENT: PENDING VERIFICATION';
+      ctx.fillStyle = data.status === 'Verified' ? '#10B981' : '#FBBF24';
+      ctx.font = 'bold 22px Inter, sans-serif';
+      ctx.fillText(payStatus, 56, 265);
+
+      const gateStatus = data.checkedIn ? 'GATE: ALREADY CHECKED IN' : 'GATE: READY FOR ENTRY';
+      ctx.fillStyle = data.checkedIn ? '#C084FC' : '#38BDF8';
+      ctx.fillText(gateStatus, 480, 265);
+
+      ctx.fillStyle = '#181e36';
+      ctx.fillRect(56, 295, width - 112, 175);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('PARTICIPANT', 80, 330);
+      ctx.fillText('WHATSAPP', 480, 330);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.fillText(data.name, 80, 365);
+      ctx.fillText(`+91 ${data.phone}`, 480, 365);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('COLLEGE / DEPT & YEAR', 80, 410);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText(data.dept, 80, 442);
+
+      ctx.fillStyle = '#ffb300';
+      ctx.font = 'bold 22px Inter, sans-serif';
+      ctx.fillText('REGISTERED EVENTS & SQUAD', 56, 520);
+
+      let y = 545;
+      (data.events || []).forEach(ev => {
+        ctx.fillStyle = '#181e36';
+        ctx.fillRect(56, y, width - 112, 88);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 24px Inter, sans-serif';
+        ctx.fillText(`${ev.name} (₹${ev.price})`, 80, y + 36);
+
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '500 18px Inter, sans-serif';
+        const sub = ev.type === 'Team'
+          ? `Team ${ev.teamName}: ${(ev.roster || []).join(', ')}`
+          : 'Solo Entry';
+        ctx.fillText(sub.slice(0, 72), 80, y + 68);
+
+        y += 105;
+      });
+
+      y += 15;
+      ctx.fillStyle = '#181e36';
+      ctx.fillRect(56, y, width - 112, 95);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('UTR / PROOF', 80, y + 34);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText(data.utr === 'SCREENSHOT-ONLY' ? 'SCREENSHOT' : data.utr, 80, y + 70);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('TOTAL PAID', width - 250, y + 34);
+      ctx.fillStyle = '#10B981';
+      ctx.font = 'bold 40px Teko, sans-serif';
+      ctx.fillText(`₹${data.total}`, width - 250, y + 75);
+
+      const link = document.createElement('a');
+      link.download = `SHAURYA_Pass_${data.passId}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Entry Pass PNG downloaded!', 'success');
+    }
+
+    /* ---------------------------------------------------------------------
+       10. ADMIN PORTAL: PIN ACCESS & NAVIGATION
+       --------------------------------------------------------------------- */
+    function openPinModal() {
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('pinModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminPinInput').focus(), 50);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.add('hidden');
+    }
+
+    function unlockAdminPortal() {
+      const entered = document.getElementById('adminPinInput').value.trim();
+      const expected = String(settings.adminPin || '1234').trim();
+
+      if (entered !== expected) {
+        showToast('Incorrect Admin PIN.', 'error');
+        return;
+      }
+
+      closePinModal();
+      isPassScreenLocked = false;
+      document.getElementById('publicPortalView').classList.add('hidden');
+      document.getElementById('confirmationView').classList.add('hidden');
+      document.getElementById('stickyBottomBar').classList.add('hidden');
+      document.getElementById('adminView').classList.remove('hidden');
+
+      apiGetAll(true);
+      updateAdminStats();
+      renderAdminRegistrations();
+      renderAdminEvents();
+      populateEventFilterDropdown();
+
+      const posterUrlInput = document.getElementById('posterUrlInput');
+      if (!posterUrlInput.value) posterUrlInput.value = window.location.href;
+      generatePosterQr();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function exitAdminPortal() {
+      document.getElementById('adminView').classList.add('hidden');
+      if (activePassData) {
+        document.getElementById('confirmationView').classList.remove('hidden');
+        lockBrowserBackButton();
+      } else {
+        document.getElementById('publicPortalView').classList.remove('hidden');
+        switchPublicTab('new');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchAdminTab(tabName) {
+      document.querySelectorAll('.admin-tab').forEach(btn => {
+        const active = btn.dataset.adminTab === tabName;
+        btn.className = active
+          ? 'admin-tab px-4 py-2.5 rounded-xl text-xs font-bold bg-saffron-500 text-white whitespace-nowrap transition'
+          : 'admin-tab px-4 py-2.5 rounded-xl text-xs font-bold bg-charcoal-800 text-slate-300 hover:text-white whitespace-nowrap transition';
+      });
+
+      document.querySelectorAll('.admin-tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `adminTab-${tabName}`);
+      });
+
+      if (tabName === 'settings') generatePosterQr();
+    }
+
+    /* ---------------------------------------------------------------------
+       11. ADMIN TAB 1: REGISTRATIONS, GATE CHECK-IN & CSV EXPORT
+       --------------------------------------------------------------------- */
+    function updateAdminStats() {
+      const total = registrationsList.length;
+      const revenue = registrationsList
+        .filter(r => r.status !== 'Rejected')
+        .reduce((sum, r) => sum + Number(r.total || 0), 0);
+      const verified = registrationsList.filter(r => r.status === 'Verified').length;
+      const pending = registrationsList.filter(r => !r.status || r.status === 'Pending').length;
+      const checkedIn = registrationsList.filter(r => Boolean(r.checkedIn)).length;
+
+      document.getElementById('statTotalRegs').textContent = total;
+      document.getElementById('statTotalRevenue').textContent = `₹${revenue}`;
+      document.getElementById('statVerified').textContent = verified;
+      document.getElementById('statPending').textContent = pending;
+      document.getElementById('statCheckedIn').textContent = checkedIn;
+    }
+
+    function populateEventFilterDropdown() {
+      const select = document.getElementById('adminEventFilter');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="ALL">All Events</option>' +
+        eventsList.map(ev => `<option value="${escapeHtml(ev.name)}">${escapeHtml(ev.name)}</option>`).join('');
+      select.value = currentVal || 'ALL';
+    }
+
+    function renderAdminRegistrations() {
+      const container = document.getElementById('adminRegistrationsList');
+      const query = (document.getElementById('adminSearchInput').value || '').toLowerCase().trim();
+      const eventFilter = document.getElementById('adminEventFilter').value;
+      const statusFilter = document.getElementById('adminStatusFilter').value;
+
+      const filtered = registrationsList.filter(r => {
+        const status = r.status || 'Pending';
+        if (statusFilter === 'CheckedIn' && !r.checkedIn) return false;
+        if (statusFilter !== 'ALL' && statusFilter !== 'CheckedIn' && status !== statusFilter) return false;
+        if (eventFilter !== 'ALL' && !(r.events || []).some(e => e.name === eventFilter)) return false;
+
+        if (query) {
+          const hay = `${r.passId} ${r.name} ${r.phone} ${r.dept} ${r.utr} ${(r.events || []).map(e => `${e.name} ${e.teamName}`).join(' ')}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-charcoal-800 border border-white/10 p-10 text-center text-xs text-slate-400">
+            No registrations match your filters yet.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+
+      filtered.forEach(r => {
+        const regId = String(r.id);
+        const status = r.status || 'Pending';
+        const isCheckedIn = Boolean(r.checkedIn);
+        const isExpanded = expandedRegIds.has(regId);
+        const statusBadge = {
+          Verified: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+          Pending: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+          Rejected: 'bg-red-500/15 text-red-400 border-red-500/30'
+        }[status] || 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-charcoal-800 border border-white/10 p-4 space-y-3';
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-charcoal-900 text-gold-400">${escapeHtml(r.passId)}</span>
+                <span class="text-sm font-bold text-white">${escapeHtml(r.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${statusBadge}">${escapeHtml(status)}</span>
+                ${isCheckedIn ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/40">Checked In</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-400 mt-1">
+                +91 ${escapeHtml(r.phone)} • ${escapeHtml(r.dept)} • <span class="text-gold-400 font-mono font-bold">Pass PIN: ${escapeHtml(r.secretPin || '----')}</span>
+              </p>
+            </div>
+
+            <div class="text-right">
+              <p class="font-display text-2xl text-gold-400 leading-none">₹${Number(r.total || 0)}</p>
+              <p class="font-mono text-[11px] text-slate-400 mt-0.5">UTR: ${escapeHtml(r.utr)}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${(r.events || []).map(ev => `
+              <span class="px-2.5 py-1 rounded-lg bg-charcoal-900 border border-white/10 text-[11px] text-slate-200 font-medium">
+                ${escapeHtml(ev.name)}${ev.teamName ? ` <span class="text-saffron-500">(${escapeHtml(ev.teamName)})</span>` : ''}
+              </span>
+            `).join('')}
+            ${r.screenshot ? `
+              <button data-view-screenshot="${escapeHtml(regId)}" type="button" class="px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/30 text-[11px] font-bold text-gold-400">
+                View Screenshot 🖼
+              </button>
+            ` : ''}
+          </div>
+
+          ${isExpanded ? `
+            <div class="rounded-xl bg-charcoal-900 border border-white/10 p-3 space-y-2 text-xs">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Detailed Squad Rosters</p>
+              ${(r.events || []).map(ev => `
+                <div class="border-b border-white/5 last:border-0 pb-1.5 last:pb-0">
+                  <span class="font-bold text-white">${escapeHtml(ev.name)}</span>
+                  ${ev.type === 'Team'
+                    ? `<span class="text-saffron-500 font-semibold"> — ${escapeHtml(ev.teamName)}</span><p class="text-slate-300 mt-0.5">Members: ${(ev.roster || []).map(escapeHtml).join(', ')}</p>`
+                    : `<span class="text-slate-400"> (Solo)</span>`
+                  }
+                </div>
+              `).join('')}
+              ${isCheckedIn && r.checkedInAt ? `<p class="text-[11px] text-purple-300 pt-1">Gate Checked-In at: ${new Date(r.checkedInAt).toLocaleString()}</p>` : ''}
+            </div>
+          ` : ''}
+
+          <div class="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <button data-toggle-expand="${escapeHtml(regId)}" type="button" class="text-xs font-semibold text-sky-400 hover:text-sky-300">
+              ${isExpanded ? 'Hide Squad Details ▲' : 'View Squad Details ▼'}
+            </button>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button data-toggle-checkin="${escapeHtml(regId)}" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                isCheckedIn
+                  ? 'bg-purple-500 text-white'
+                  : 'bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30'
+              }">
+                ${isCheckedIn ? 'Checked In ✓' : 'Gate Check-In'}
+              </button>
+              <button data-set-status="Verified" data-reg-id="${escapeHtml(regId)}" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${status === 'Verified' ? 'bg-emerald-500 text-charcoal-950' : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400'}">
+                Verify
+              </button>
+              <button data-set-status="Pending" data-reg-id="${escapeHtml(regId)}" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${status === 'Pending' ? 'bg-amber-500 text-charcoal-950' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-400'}">
+                Pending
+              </button>
+              <button data-set-status="Rejected" data-reg-id="${escapeHtml(regId)}" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${status === 'Rejected' ? 'bg-red-500 text-white' : 'bg-red-500/15 hover:bg-red-500/25 text-red-400'}">
+                Reject
+              </button>
+              <button data-delete-reg="${escapeHtml(regId)}" type="button" title="Delete Entry" class="p-1.5 rounded-lg bg-charcoal-900 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition ml-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('[data-toggle-expand]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.toggleExpand;
+          if (expandedRegIds.has(id)) expandedRegIds.delete(id);
+          else expandedRegIds.add(id);
+          renderAdminRegistrations();
+        };
+      });
+
+      container.querySelectorAll('[data-view-screenshot]').forEach(btn => {
+        btn.onclick = () => {
+          const reg = registrationsList.find(x => String(x.id) === btn.dataset.viewScreenshot);
+          if (reg && reg.screenshot) {
+            document.getElementById('screenshotModalImg').src = reg.screenshot;
+            document.getElementById('screenshotModal').classList.remove('hidden');
+          }
+        };
+      });
+
+      container.querySelectorAll('[data-toggle-checkin]').forEach(btn => {
+        btn.onclick = () => toggleGateCheckIn(btn.dataset.toggleCheckin);
+      });
+
+      container.querySelectorAll('[data-set-status]').forEach(btn => {
+        btn.onclick = () => updateRegistrationStatus(btn.dataset.regId, btn.dataset.setStatus);
+      });
+
+      container.querySelectorAll('[data-delete-reg]').forEach(btn => {
+        btn.onclick = () => {
+          openConfirmModal(
+            'Delete Registration?',
+            'This will permanently remove this participant entry from the database.',
+            () => deleteRegistration(btn.dataset.deleteReg)
+          );
+        };
+      });
+    }
+
+    async function toggleGateCheckIn(regId) {
+      const item = registrationsList.find(r => String(r.id) === String(regId));
+      if (!item) return;
+
+      const nextCheckedIn = !item.checkedIn;
+      const checkedInAt = nextCheckedIn ? new Date().toISOString() : '';
+      item.checkedIn = nextCheckedIn;
+      item.checkedInAt = checkedInAt;
+      saveLocalCache();
+      updateAdminStats();
+      renderAdminRegistrations();
+
+      try {
+        await apiPostAction('toggleCheckIn', { id: item.id, passId: item.passId, checkedIn: nextCheckedIn, checkedInAt });
+        showToast(nextCheckedIn ? 'Participant Checked In at Gate!' : 'Gate Check-In reset.', 'success');
+      } catch (err) {
+        showToast('Failed to sync gate check-in to Sheet.', 'error');
+      }
+    }
+
+    async function updateRegistrationStatus(regId, newStatus) {
+      const item = registrationsList.find(r => String(r.id) === String(regId));
+      if (!item) return;
+
+      item.status = newStatus;
+      saveLocalCache();
+      updateAdminStats();
+      renderAdminRegistrations();
+
+      try {
+        await apiPostAction('updateStatus', { id: item.id, passId: item.passId, status: newStatus });
+        showToast(`Marked as ${newStatus}`, 'success');
+      } catch (err) {
+        showToast('Failed to sync status to Sheet.', 'error');
+      }
+    }
+
+    async function deleteRegistration(regId) {
+      const item = registrationsList.find(r => String(r.id) === String(regId));
+      registrationsList = registrationsList.filter(r => String(r.id) !== String(regId));
+      saveLocalCache();
+      updateAdminStats();
+      renderAdminRegistrations();
+
+      try {
+        await apiPostAction('deleteReg', { id: regId, passId: item?.passId || '' });
+        showToast('Registration deleted.', 'info');
+      } catch (err) {
+        showToast('Failed to delete from Sheet.', 'error');
+      }
+    }
+
+    function exportCsv() {
+      if (registrationsList.length === 0) {
+        showToast('No registrations to export yet.', 'info');
+        return;
+      }
+
+      const headers = ['Pass ID', 'Timestamp', 'Full Name', 'WhatsApp', 'Pass PIN', 'College / Dept & Year', 'Events', 'Team Members', 'Amount (INR)', 'UTR Number', 'Screenshot Attached', 'Payment Status', 'Gate Checked-In'];
+      const rows = registrationsList.map(r => {
+        const evNames = (r.events || []).map(e => e.name).join(' | ');
+        const teamInfo = (r.events || []).map(e =>
+          e.type === 'Team' ? `${e.name} [${e.teamName}: ${(e.roster || []).join(', ')}]` : `${e.name} [Solo]`
+        ).join(' ; ');
+
+        return [
+          r.passId,
+          r.timestamp,
+          r.name,
+          r.phone,
+          r.secretPin || '',
+          r.dept,
+          evNames,
+          teamInfo,
+          r.total,
+          `'${r.utr}`,
+          r.screenshot ? 'YES' : 'NO',
+          r.status || 'Pending',
+          r.checkedIn ? 'YES' : 'NO'
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `SHAURYA_Registrations_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported successfully!', 'success');
+    }
+
+    /* ---------------------------------------------------------------------
+       12. ADMIN TAB 2: MANAGE GAMES / EVENTS (CRUD)
+       --------------------------------------------------------------------- */
+    function renderAdminEvents() {
+      const container = document.getElementById('adminEventsList');
+      if (eventsList.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400">No games added yet.</p>';
+        return;
+      }
+
+      container.innerHTML = '';
+      eventsList.forEach(ev => {
+        const evId = String(ev.id);
+        const isActive = ev.active !== false && ev.active !== 'FALSE';
+        const card = document.createElement('div');
+        card.className = `rounded-2xl bg-charcoal-800 border p-4 flex flex-col justify-between gap-3 ${isActive ? 'border-white/10' : 'border-white/5 opacity-60'}`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm text-white">${escapeHtml(ev.name)}</h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  ${ev.type === 'Team' ? `Team (${ev.minSize}–${ev.maxSize} players)` : 'Solo Event'} • <span class="text-gold-400 font-bold">₹${Number(ev.price || 0)}</span>
+                </p>
+              </div>
+              <button data-toggle-active="${escapeHtml(evId)}" type="button" class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${
+                isActive
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : 'bg-slate-700/40 text-slate-400 border-slate-600'
+              }">
+                ${isActive ? 'Active' : 'Hidden'}
+              </button>
+            </div>
+            ${ev.note ? `<p class="text-xs text-slate-300 mt-2">${escapeHtml(ev.note)}</p>` : ''}
+          </div>
+
+          <div class="pt-2 border-t border-white/10 flex items-center justify-end gap-2">
+            <button data-edit-ev="${escapeHtml(evId)}" type="button" class="px-3 py-1.5 rounded-lg bg-charcoal-900 hover:bg-charcoal-700 text-xs font-bold text-gold-400 transition">
+              Edit
+            </button>
+            <button data-delete-ev="${escapeHtml(evId)}" type="button" class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-xs font-bold text-red-400 transition">
+              Delete
+            </button>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('[data-toggle-active]').forEach(btn => {
+        btn.onclick = () => toggleEventActive(btn.dataset.toggleActive);
+      });
+      container.querySelectorAll('[data-edit-ev]').forEach(btn => {
+        btn.onclick = () => startEditEvent(btn.dataset.editEv);
+      });
+      container.querySelectorAll('[data-delete-ev]').forEach(btn => {
+        btn.onclick = () => {
+          openConfirmModal(
+            'Delete Game?',
+            'This game will be removed from the live registration form.',
+            () => deleteEvent(btn.dataset.deleteEv)
+          );
+        };
+      });
+    }
+
+    function resetEventForm() {
+      document.getElementById('editEventId').value = '';
+      document.getElementById('evNameInput').value = '';
+      document.getElementById('evTypeInput').value = 'Solo';
+      document.getElementById('evFeeInput').value = '';
+      document.getElementById('evMinSizeInput').value = '2';
+      document.getElementById('evMaxSizeInput').value = '4';
+      document.getElementById('evNoteInput').value = '';
+      document.getElementById('teamSizeFields').classList.add('hidden');
+      document.getElementById('eventFormHeading').textContent = 'Add New Game / Event';
+      document.getElementById('saveEventBtn').textContent = '+ Save Game to Live Form';
+      document.getElementById('cancelEditEventBtn').classList.add('hidden');
+    }
+
+    function startEditEvent(evId) {
+      const ev = eventsList.find(e => String(e.id) === String(evId));
+      if (!ev) return;
+
+      document.getElementById('editEventId').value = ev.id;
+      document.getElementById('evNameInput').value = ev.name;
+      document.getElementById('evTypeInput').value = ev.type;
+      document.getElementById('evFeeInput').value = ev.price;
+      document.getElementById('evMinSizeInput').value = ev.minSize || 2;
+      document.getElementById('evMaxSizeInput').value = ev.maxSize || 4;
+      document.getElementById('evNoteInput').value = ev.note || '';
+      document.getElementById('teamSizeFields').classList.toggle('hidden', ev.type !== 'Team');
+
+      document.getElementById('eventFormHeading').textContent = `Editing: ${ev.name}`;
+      document.getElementById('saveEventBtn').textContent = 'Update Game';
+      document.getElementById('cancelEditEventBtn').classList.remove('hidden');
+      document.getElementById('evNameInput').focus();
+    }
+
+    async function handleSaveEvent() {
+      const editId = document.getElementById('editEventId').value;
+      const name = document.getElementById('evNameInput').value.trim();
+      const type = document.getElementById('evTypeInput').value;
+      const price = parseInt(document.getElementById('evFeeInput').value, 10);
+      const minSize = type === 'Team' ? Math.max(2, parseInt(document.getElementById('evMinSizeInput').value, 10) || 2) : 1;
+      const maxSize = type === 'Team' ? Math.max(minSize, parseInt(document.getElementById('evMaxSizeInput').value, 10) || minSize) : 1;
+      const note = document.getElementById('evNoteInput').value.trim();
+
+      if (!name) {
+        showToast('Please enter a Game Name.', 'error');
+        return;
+      }
+      if (isNaN(price) || price < 0) {
+        showToast('Please enter a valid Entry Fee.', 'error');
+        return;
+      }
+
+      const existing = editId ? eventsList.find(e => String(e.id) === String(editId)) : null;
+      const eventObj = {
+        id: editId || ('ev_' + Date.now()),
+        name,
+        type,
+        price,
+        minSize,
+        maxSize,
+        note,
+        active: existing ? (existing.active !== false && existing.active !== 'FALSE') : true,
+        order: existing ? (existing.order || eventsList.length + 1) : (eventsList.length + 1)
+      };
+
+      if (existing) {
+        Object.assign(existing, eventObj);
+      } else {
+        eventsList.push(eventObj);
+      }
+
+      saveLocalCache();
+      renderPublicEvents();
+      renderAdminEvents();
+      populateEventFilterDropdown();
+      resetEventForm();
+
+      try {
+        await apiPostAction('saveEvent', { event: eventObj });
+        showToast(editId ? 'Game updated!' : 'New game added!', 'success');
+      } catch (err) {
+        showToast('Saved locally, but failed to sync to Sheet.', 'error');
+      }
+    }
+
+    async function toggleEventActive(evId) {
+      const ev = eventsList.find(e => String(e.id) === String(evId));
+      if (!ev) return;
+      ev.active = !(ev.active !== false && ev.active !== 'FALSE');
+      saveLocalCache();
+      renderPublicEvents();
+      renderAdminEvents();
+
+      try {
+        await apiPostAction('saveEvent', { event: ev });
+        showToast(ev.active ? 'Game is now live.' : 'Game hidden from public form.', 'info');
+      } catch (err) {
+        showToast('Failed to sync game visibility to Sheet.', 'error');
+      }
+    }
+
+    async function deleteEvent(evId) {
+      eventsList = eventsList.filter(e => String(e.id) !== String(evId));
+      saveLocalCache();
+      renderPublicEvents();
+      renderAdminEvents();
+      populateEventFilterDropdown();
+
+      try {
+        await apiPostAction('deleteEvent', { id: evId });
+        showToast('Game deleted.', 'info');
+      } catch (err) {
+        showToast('Failed to delete game from Sheet.', 'error');
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       13. ADMIN TAB 3: SETTINGS & POSTER QR
+       --------------------------------------------------------------------- */
+    async function handleSaveSettings() {
+      const rawPin = document.getElementById('cfgAdminPin').value.replace(/\D/g, '').slice(0, 6);
+      if (rawPin && (rawPin.length < 4 || rawPin.length > 6)) {
+        showToast('Admin PIN must be 4 to 6 digits.', 'error');
+        document.getElementById('cfgAdminPin').focus();
+        return;
+      }
+
+      const sheetUrlInput = document.getElementById('cfgSheetsUrl').value.trim();
+      try {
+        if (sheetUrlInput) localStorage.setItem(STORAGE_KEYS.scriptUrl, sheetUrlInput);
+        else localStorage.removeItem(STORAGE_KEYS.scriptUrl);
+      } catch (e) {}
+
+      const newSettings = {
+        collegeName: document.getElementById('cfgCollegeName').value.trim() || 'College Sports & Cultural Fest',
+        upiId: document.getElementById('cfgUpiId').value.trim() || 'shaurya.event@upi',
+        payeeName: document.getElementById('cfgPayeeName').value.trim() || 'SHAURYA',
+        whatsappLink: document.getElementById('cfgWhatsappLink').value.trim(),
+        adminPin: rawPin || '1234'
+      };
+
+      settings = newSettings;
+      saveLocalCache();
+      applySettingsToUI();
+
+      try {
+        await apiPostAction('saveSettings', { settings: newSettings });
+        if (getActiveScriptUrl()) {
+          await apiGetAll(true);
+        }
+        showToast('Settings saved!', 'success');
+      } catch (err) {
+        showToast('Saved locally, but failed to sync settings to Sheet.', 'error');
+      }
+    }
+
+    function generatePosterQr() {
+      const url = document.getElementById('posterUrlInput').value.trim() || window.location.href;
+      const container = document.getElementById('posterQrContainer');
+      container.innerHTML = '';
+      try {
+        new QRCode(container, {
+          text: url,
+          width: 210,
+          height: 210,
+          colorDark: '#0f1322',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } catch (err) {
+        container.innerHTML = '<p class="text-xs text-red-600">Unable to generate QR.</p>';
+      }
+    }
+
+    function downloadPosterQrPng() {
+      const container = document.getElementById('posterQrContainer');
+      const canvas = container.querySelector('canvas');
+      const img = container.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+
+      if (!dataUrl) {
+        showToast('Generate the QR code first.', 'error');
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = 'SHAURYA_Poster_Registration_QR.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Poster QR PNG downloaded!', 'success');
+    }
+
+    /* ---------------------------------------------------------------------
+       14. EVENT LISTENERS & BOOTSTRAP
+       --------------------------------------------------------------------- */
+    document.getElementById('tabNewRegBtn').addEventListener('click', () => switchPublicTab('new'));
+    document.getElementById('tabFindPassBtn').addEventListener('click', () => switchPublicTab('find'));
+
+    document.getElementById('fullName').addEventListener('input', () => {
+      saveDraftToStorage();
+      if (selectedEventIds.size > 0) renderPublicEvents();
+    });
+    document.getElementById('whatsappNumber').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+      saveDraftToStorage();
+    });
+    document.getElementById('deptYear').addEventListener('input', saveDraftToStorage);
+    document.getElementById('secretPassPin').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      saveDraftToStorage();
+    });
+    document.getElementById('lookupPhoneInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+    });
+    document.getElementById('lookupPinInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    });
+    document.getElementById('utrInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 12);
+      saveDraftToStorage();
+    });
+
+    document.getElementById('upiDeepLinkBtn').addEventListener('click', saveDraftToStorage);
+
+    document.getElementById('toggleRegPinBtn').addEventListener('click', (e) => {
+      const inp = document.getElementById('secretPassPin');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      e.target.textContent = isPass ? 'Hide' : 'Show';
+    });
+    document.getElementById('toggleLookupPinBtn').addEventListener('click', (e) => {
+      const inp = document.getElementById('lookupPinInput');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      e.target.textContent = isPass ? 'Hide' : 'Show';
+    });
+
+    document.getElementById('proceedToPayBtn').addEventListener('click', () => openPaymentSection(true));
+    document.getElementById('editSelectionBtn').addEventListener('click', () => {
+      isPaymentStepOpen = false;
+      document.getElementById('paymentSection').classList.add('hidden');
+      document.getElementById('stickyBottomBar').classList.remove('hidden');
+      saveDraftToStorage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('copyUpiBtn').addEventListener('click', () => copyToClipboard(settings.upiId));
+    document.getElementById('pasteUtrBtn').addEventListener('click', handlePasteUtrFromClipboard);
+
+    document.getElementById('screenshotInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        uploadedScreenshotDataUrl = compressed;
+        showScreenshotPreview(compressed);
+        saveDraftToStorage();
+        showToast('Payment screenshot attached!', 'success');
+      } catch (err) {
+        showToast('Could not read image. Please try another screenshot.', 'error');
+      }
+    });
+    document.getElementById('removeScreenshotBtn').addEventListener('click', clearScreenshotPreview);
+
+    document.getElementById('confirmPaymentBtn').addEventListener('click', handleConfirmPayment);
+    document.getElementById('downloadPassPngBtn').addEventListener('click', downloadEntryPassPng);
+    document.getElementById('newRegistrationBtn').addEventListener('click', resetForNewRegistration);
+
+    document.getElementById('retrievePassBtn').addEventListener('click', handleRetrievePass);
+    document.getElementById('lookupPinInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleRetrievePass();
+    });
+
+    window.addEventListener('popstate', () => {
+      if (isPassScreenLocked) {
+        try {
+          window.history.pushState({ shauryaPassLocked: true }, '', window.location.href);
+        } catch (e) {}
+        showToast('Entry Pass is locked. Use "Register Another Entry" for a new form.', 'info');
+      }
+    });
+
+    document.getElementById('openAdminBtn').addEventListener('click', openPinModal);
+    document.getElementById('closePinModalBtn').addEventListener('click', closePinModal);
+    document.getElementById('unlockAdminBtn').addEventListener('click', unlockAdminPortal);
+    document.getElementById('adminPinInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') unlockAdminPortal();
+    });
+    document.getElementById('exitAdminBtn').addEventListener('click', exitAdminPortal);
+
+    document.querySelectorAll('.admin-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+    });
+    document.getElementById('jumpToPinSettingsBtn').addEventListener('click', () => {
+      switchAdminTab('settings');
+      document.getElementById('cfgAdminPin').focus();
+    });
+
+    document.getElementById('adminSearchInput').addEventListener('input', renderAdminRegistrations);
+    document.getElementById('adminEventFilter').addEventListener('change', renderAdminRegistrations);
+    document.getElementById('adminStatusFilter').addEventListener('change', renderAdminRegistrations);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+    document.getElementById('evTypeInput').addEventListener('change', (e) => {
+      document.getElementById('teamSizeFields').classList.toggle('hidden', e.target.value !== 'Team');
+    });
+    document.getElementById('saveEventBtn').addEventListener('click', handleSaveEvent);
+    document.getElementById('cancelEditEventBtn').addEventListener('click', resetEventForm);
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', handleSaveSettings);
+    document.getElementById('generatePosterQrBtn').addEventListener('click', generatePosterQr);
+    document.getElementById('downloadPosterQrBtn').addEventListener('click', downloadPosterQrPng);
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (pendingConfirmAction) pendingConfirmAction();
+      closeConfirmModal();
+    });
+    document.getElementById('closeScreenshotModalBtn').addEventListener('click', () => {
+      document.getElementById('screenshotModal').classList.add('hidden');
+    });
+
+    initApp();
+  </script>
+</body>
+</html>
