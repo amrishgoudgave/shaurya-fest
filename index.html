@@ -675,7 +675,7 @@
           placeholder="Enter PIN"
           class="w-full px-4 py-3 rounded-xl bg-charcoal-900 border border-white/15 focus:border-saffron-500 outline-none text-center text-lg font-mono tracking-[0.4em] text-white"
         />
-        <p class="text-[11px] text-slate-400 text-center mt-2">
+        <p id="defaultPinHintText" class="text-[11px] text-slate-400 text-center mt-2">
           Default setup PIN: <span class="font-mono text-gold-400 font-bold">1234</span> (changeable in Settings)
         </p>
       </div>
@@ -1462,6 +1462,8 @@
 
       const isDefaultPin = String(settings.adminPin || '1234').trim() === '1234';
       document.getElementById('defaultPinWarningBanner').classList.toggle('hidden', !isDefaultPin);
+      const hintEl = document.getElementById('defaultPinHintText');
+      if (hintEl) hintEl.classList.toggle('hidden', !isDefaultPin);
     }
 
     /* ---------------------------------------------------------------------
